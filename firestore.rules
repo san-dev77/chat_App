@@ -30,8 +30,12 @@ service cloud.firestore {
       // L'utilisateur peut créer des messages dont il est l'expéditeur
       allow create: if request.auth != null && 
         request.auth.uid == request.resource.data.senderId;
-      // Seul l'expéditeur peut modifier/supprimer ses messages
-      allow update, delete: if request.auth != null && 
+      // L'expéditeur peut modifier/supprimer ses messages
+      // OU n'importe quel utilisateur peut modifier uniquement le champ 'reactions'
+      allow update: if request.auth != null && 
+        (request.auth.uid == resource.data.senderId ||
+         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])));
+      allow delete: if request.auth != null && 
         request.auth.uid == resource.data.senderId;
     }
   }

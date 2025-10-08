@@ -116,7 +116,6 @@ class ChatService {
       });
 
       // Marquer tous les messages de cette conversation comme lus
-      // Requête ultra-simple avec un seul where
       final messages = await _firestore
           .collection('messages')
           .where('conversationId', isEqualTo: conversationId)
@@ -131,9 +130,71 @@ class ChatService {
           batch.update(doc.reference, {'isRead': true});
         }
       }
+
       await batch.commit();
     } catch (e) {
       print('Erreur markAsRead: $e');
+    }
+  }
+
+  // Ajouter ou retirer une réaction
+  Future<void> toggleReaction({
+    required String messageId,
+    required String userId,
+    required String emoji,
+  }) async {
+    try {
+      print('Toggle reaction: $emoji sur message $messageId par user $userId');
+
+      final messageDoc =
+          await _firestore.collection('messages').doc(messageId).get();
+
+      if (!messageDoc.exists) {
+        print('Message n\'existe pas');
+        return;
+      }
+
+      final data = messageDoc.data() as Map<String, dynamic>;
+      Map<String, dynamic> reactions =
+          Map<String, dynamic>.from(data['reactions'] ?? {});
+
+      print('Réactions avant: $reactions');
+
+      // Si l'emoji existe déjà
+      if (reactions.containsKey(emoji)) {
+        List<String> users = List<String>.from(reactions[emoji]);
+
+        if (users.contains(userId)) {
+          // Retirer la réaction
+          print('Retrait réaction');
+          users.remove(userId);
+          if (users.isEmpty) {
+            reactions.remove(emoji);
+          } else {
+            reactions[emoji] = users;
+          }
+        } else {
+          // Ajouter la réaction
+          print('Ajout réaction à liste existante');
+          users.add(userId);
+          reactions[emoji] = users;
+        }
+      } else {
+        // Créer la réaction
+        print('Création nouvelle réaction');
+        reactions[emoji] = [userId];
+      }
+
+      print('Réactions après: $reactions');
+
+      await _firestore.collection('messages').doc(messageId).update({
+        'reactions': reactions,
+      });
+
+      print('Réaction sauvegardée avec succès');
+    } catch (e) {
+      print('Erreur réaction: $e');
+      rethrow;
     }
   }
 }

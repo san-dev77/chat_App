@@ -14,6 +14,8 @@ import '../../widgets/emoji_message_picker.dart';
 import '../../widgets/chat_background_selector.dart';
 import '../../widgets/voice_message_recorder.dart';
 import '../../widgets/voice_message_player.dart';
+import '../../widgets/reaction_selector.dart';
+import '../../widgets/reaction_display.dart';
 import '../../utils/chat_background_patterns.dart';
 import '../profile/user_profile_view.dart';
 
@@ -1253,6 +1255,13 @@ class _ChatScreenState extends State<ChatScreen> {
                   onTap: _isSelectionMode
                       ? () => _toggleMessageSelection(message.id)
                       : null,
+                  onDoubleTap: !isMe
+                      ? () {
+                          if (!_isSelectionMode) {
+                            _toggleReaction(message.id, '❤️', currentUser.uid);
+                          }
+                        }
+                      : null,
                   child: Opacity(
                     opacity: isSelected ? 0.7 : 1.0,
                     child: Stack(
@@ -1481,12 +1490,104 @@ class _ChatScreenState extends State<ChatScreen> {
                         : AppColors.slate400,
                   ),
                 ],
+                if (!_isSelectionMode && !isMe) ...[
+                  const SizedBox(width: 8),
+                  GestureDetector(
+                    onTap: () => _showReactionSelector(message.id),
+                    child: Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: (isDark
+                                ? DarkColors.surfaceLight
+                                : AppColors.slate100)
+                            .withOpacity(0.8),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: ThemeColors.border(isDark),
+                          width: 1,
+                        ),
+                      ),
+                      child: Icon(
+                        Icons.add_reaction_outlined,
+                        size: 14,
+                        color: ThemeColors.textSecondary(isDark),
+                      ),
+                    ),
+                  ),
+                ],
               ],
+            ),
+          ),
+
+          // Afficher les réactions
+          if (message.reactions.isNotEmpty)
+            Padding(
+              padding: EdgeInsets.only(
+                top: 8,
+                left: isMe ? 0 : 40,
+                right: isMe ? 44 : 0,
+              ),
+              child: ReactionDisplay(
+                reactions: message.reactions,
+                currentUserId: currentUser.uid,
+                isDark: isDark,
+                onReactionTap: (emoji) =>
+                    _toggleReaction(message.id, emoji, currentUser.uid),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  void _showReactionSelector(String messageId) async {
+    final currentUser = context.read<AuthProvider>().currentUser;
+    if (currentUser == null) return;
+
+    // Afficher en overlay au-dessus du message
+    final overlay = Overlay.of(context);
+    late OverlayEntry overlayEntry;
+
+    overlayEntry = OverlayEntry(
+      builder: (context) => Stack(
+        children: [
+          // Fond transparent cliquable pour fermer
+          GestureDetector(
+            onTap: () => overlayEntry.remove(),
+            child: Container(
+              color: Colors.transparent,
+            ),
+          ),
+          // Sélecteur de réaction au centre
+          Center(
+            child: ReactionSelector(
+              onReactionSelected: (emoji) async {
+                overlayEntry.remove();
+                await Future.delayed(const Duration(milliseconds: 100));
+                _toggleReaction(messageId, emoji, currentUser.uid);
+              },
             ),
           ),
         ],
       ),
     );
+
+    overlay.insert(overlayEntry);
+  }
+
+  Future<void> _toggleReaction(
+      String messageId, String emoji, String userId) async {
+    print('_toggleReaction appelée: emoji=$emoji, messageId=$messageId');
+    try {
+      await _chatService.toggleReaction(
+        messageId: messageId,
+        userId: userId,
+        emoji: emoji,
+      );
+      print('Toggle reaction terminé');
+    } catch (e) {
+      print('Erreur toggle reaction: $e');
+    }
   }
 
   void _showSnackBar(BuildContext context, String message) {

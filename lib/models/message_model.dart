@@ -9,6 +9,7 @@ class MessageModel {
   final bool isRead;
   final String type; // 'text' ou 'voice'
   final int? duration; // Durée en secondes pour les vocaux
+  final Map<String, List<String>> reactions; // emoji -> [userId1, userId2...]
 
   MessageModel({
     required this.id,
@@ -19,6 +20,7 @@ class MessageModel {
     this.isRead = false,
     this.type = 'text',
     this.duration,
+    this.reactions = const {},
   });
 
   factory MessageModel.fromFirestore(DocumentSnapshot doc) {
@@ -32,6 +34,16 @@ class MessageModel {
       isRead: data['isRead'] ?? false,
       type: data['type'] ?? 'text',
       duration: data['duration'],
+      reactions: data['reactions'] != null
+          ? Map<String, List<String>>.from(
+              (data['reactions'] as Map).map(
+                (key, value) => MapEntry(
+                  key.toString(),
+                  List<String>.from(value ?? []),
+                ),
+              ),
+            )
+          : {},
     );
   }
 
@@ -44,6 +56,7 @@ class MessageModel {
       'isRead': isRead,
       'type': type,
       'duration': duration,
+      'reactions': reactions,
     };
   }
 }

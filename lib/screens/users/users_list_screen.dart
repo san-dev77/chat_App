@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../models/user_model.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/theme_provider.dart';
 import '../../services/chat_service.dart';
 import '../../utils/constants.dart';
 import '../chat/chat_screen.dart';
@@ -35,14 +36,15 @@ class _UsersListScreenState extends State<UsersListScreen> {
   @override
   Widget build(BuildContext context) {
     final currentUser = context.read<AuthProvider>().currentUser;
+    final isDark = context.watch<ThemeProvider>().isDarkMode;
 
     return Scaffold(
-      backgroundColor: AppColors.slate50,
+      backgroundColor: ThemeColors.background(isDark),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: ThemeColors.surface(isDark),
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: AppColors.slate900),
+          icon: Icon(Icons.arrow_back, color: ThemeColors.textPrimary(isDark)),
           onPressed: () => Navigator.pop(context),
         ),
         title: Row(
@@ -50,7 +52,7 @@ class _UsersListScreenState extends State<UsersListScreen> {
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: AppColors.slate900,
+                color: ThemeColors.textPrimary(isDark),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: const Text(
@@ -67,14 +69,14 @@ class _UsersListScreenState extends State<UsersListScreen> {
                   style: GoogleFonts.poppins(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.slate900,
+                    color: ThemeColors.textPrimary(isDark),
                   ),
                 ),
                 Text(
                   'Trouver des contacts',
                   style: GoogleFonts.inter(
                     fontSize: 11,
-                    color: AppColors.slate500,
+                    color: ThemeColors.textSecondary(isDark),
                   ),
                 ),
               ],
@@ -87,24 +89,27 @@ class _UsersListScreenState extends State<UsersListScreen> {
           // Barre de recherche
           Container(
             padding: const EdgeInsets.all(16),
-            decoration: const BoxDecoration(
-              color: Colors.white,
+            decoration: BoxDecoration(
+              color: isDark ? DarkColors.surface : Colors.white,
               border: Border(
-                bottom: BorderSide(color: AppColors.slate200),
+                bottom: BorderSide(color: ThemeColors.border(isDark)),
               ),
             ),
             child: TextField(
               controller: _searchController,
               onChanged: (value) =>
                   setState(() => _searchQuery = value.toLowerCase()),
-              style: GoogleFonts.inter(color: AppColors.slate900),
+              style: GoogleFonts.inter(color: ThemeColors.textPrimary(isDark)),
               decoration: InputDecoration(
                 hintText: 'Rechercher un utilisateur...',
-                hintStyle: GoogleFonts.inter(color: AppColors.slate400),
-                prefixIcon: Icon(Icons.search, color: AppColors.slate500),
+                hintStyle:
+                    GoogleFonts.inter(color: ThemeColors.textSecondary(isDark)),
+                prefixIcon: Icon(Icons.search,
+                    color: ThemeColors.textSecondary(isDark)),
                 suffixIcon: _searchQuery.isNotEmpty
                     ? IconButton(
-                        icon: Icon(Icons.clear, color: AppColors.slate500),
+                        icon: Icon(Icons.clear,
+                            color: ThemeColors.textSecondary(isDark)),
                         onPressed: () {
                           _searchController.clear();
                           setState(() => _searchQuery = '');
@@ -112,7 +117,9 @@ class _UsersListScreenState extends State<UsersListScreen> {
                       )
                     : null,
                 filled: true,
-                fillColor: AppColors.slate50,
+                fillColor: isDark
+                    ? DarkColors.surfaceLight.withOpacity(0.5)
+                    : AppColors.slate50,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide.none,
@@ -139,14 +146,14 @@ class _UsersListScreenState extends State<UsersListScreen> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(Icons.error_outline,
-                            size: 64, color: AppColors.slate400),
+                            size: 64, color: ThemeColors.textSecondary(isDark)),
                         const SizedBox(height: 16),
                         Text(
                           'Erreur de chargement',
                           style: GoogleFonts.poppins(
                             fontSize: 18,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.slate900,
+                            color: ThemeColors.textPrimary(isDark),
                           ),
                         ),
                       ],
@@ -182,7 +189,9 @@ class _UsersListScreenState extends State<UsersListScreen> {
                           width: 100,
                           height: 100,
                           decoration: BoxDecoration(
-                            color: AppColors.slate100,
+                            color: isDark
+                                ? DarkColors.surfaceLight
+                                : AppColors.slate100,
                             borderRadius: BorderRadius.circular(50),
                           ),
                           child: const Center(
@@ -200,7 +209,7 @@ class _UsersListScreenState extends State<UsersListScreen> {
                           style: GoogleFonts.poppins(
                             fontSize: 20,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.slate900,
+                            color: ThemeColors.textPrimary(isDark),
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -210,7 +219,7 @@ class _UsersListScreenState extends State<UsersListScreen> {
                               : 'Essayez un autre nom',
                           style: GoogleFonts.inter(
                             fontSize: 14,
-                            color: AppColors.slate600,
+                            color: ThemeColors.textSecondary(isDark),
                           ),
                         ),
                       ],
@@ -223,7 +232,7 @@ class _UsersListScreenState extends State<UsersListScreen> {
                   itemCount: users.length,
                   itemBuilder: (context, index) {
                     final user = users[index];
-                    return _buildUserCard(user);
+                    return _buildUserCard(user, isDark);
                   },
                 );
               },
@@ -274,13 +283,13 @@ class _UsersListScreenState extends State<UsersListScreen> {
     }
   }
 
-  Widget _buildUserCard(UserModel user) {
+  Widget _buildUserCard(UserModel user, bool isDark) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isDark ? DarkColors.surface : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.slate200),
+        border: Border.all(color: ThemeColors.border(isDark)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.03),
@@ -333,7 +342,10 @@ class _UsersListScreenState extends State<UsersListScreen> {
                           decoration: BoxDecoration(
                             color: Colors.green,
                             shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 2),
+                            border: Border.all(
+                                color:
+                                    isDark ? DarkColors.surface : Colors.white,
+                                width: 2),
                           ),
                         ),
                       ),
@@ -356,7 +368,7 @@ class _UsersListScreenState extends State<UsersListScreen> {
                                   style: GoogleFonts.poppins(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w600,
-                                    color: AppColors.slate900,
+                                    color: ThemeColors.textPrimary(isDark),
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -365,7 +377,7 @@ class _UsersListScreenState extends State<UsersListScreen> {
                                   '@${user.username}',
                                   style: GoogleFonts.inter(
                                     fontSize: 13,
-                                    color: AppColors.slate500,
+                                    color: ThemeColors.textSecondary(isDark),
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -400,7 +412,7 @@ class _UsersListScreenState extends State<UsersListScreen> {
                           user.bio!,
                           style: GoogleFonts.inter(
                             fontSize: 13,
-                            color: AppColors.slate600,
+                            color: ThemeColors.textSecondary(isDark),
                           ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -410,7 +422,7 @@ class _UsersListScreenState extends State<UsersListScreen> {
                           user.email,
                           style: GoogleFonts.inter(
                             fontSize: 13,
-                            color: AppColors.slate500,
+                            color: ThemeColors.textSecondary(isDark),
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -423,12 +435,12 @@ class _UsersListScreenState extends State<UsersListScreen> {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: AppColors.slate900,
+                    color: ThemeColors.textPrimary(isDark),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.chat_bubble_outline,
-                    color: Colors.white,
+                    color: isDark ? Colors.black : Colors.white,
                     size: 20,
                   ),
                 ),
