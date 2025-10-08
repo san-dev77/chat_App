@@ -40,6 +40,7 @@ class AuthService {
         bio: null,
         bannerColor: '#334155', // Couleur par défaut
         chatBackground: 'default', // Fond par défaut
+        chatBackgroundPattern: 'none', // Pas de motif par défaut
       );
 
       await _firestore

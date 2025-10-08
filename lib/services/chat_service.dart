@@ -37,6 +37,8 @@ class ChatService {
     required String conversationId,
     required String senderId,
     required String text,
+    String type = 'text',
+    int? duration,
   }) async {
     final message = MessageModel(
       id: '',
@@ -45,6 +47,8 @@ class ChatService {
       text: text,
       timestamp: DateTime.now(),
       isRead: false,
+      type: type,
+      duration: duration,
     );
 
     // Ajouter le message

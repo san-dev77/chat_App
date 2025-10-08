@@ -7,6 +7,8 @@ class MessageModel {
   final String text;
   final DateTime timestamp;
   final bool isRead;
+  final String type; // 'text' ou 'voice'
+  final int? duration; // Durée en secondes pour les vocaux
 
   MessageModel({
     required this.id,
@@ -15,6 +17,8 @@ class MessageModel {
     required this.text,
     required this.timestamp,
     this.isRead = false,
+    this.type = 'text',
+    this.duration,
   });
 
   factory MessageModel.fromFirestore(DocumentSnapshot doc) {
@@ -26,6 +30,8 @@ class MessageModel {
       text: data['text'] ?? '',
       timestamp: (data['timestamp'] as Timestamp).toDate(),
       isRead: data['isRead'] ?? false,
+      type: data['type'] ?? 'text',
+      duration: data['duration'],
     );
   }
 
@@ -36,6 +42,8 @@ class MessageModel {
       'text': text,
       'timestamp': Timestamp.fromDate(timestamp),
       'isRead': isRead,
+      'type': type,
+      'duration': duration,
     };
   }
 }

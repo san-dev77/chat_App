@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
+import '../providers/theme_provider.dart';
 import '../utils/constants.dart';
 
 class EmojiSelector extends StatelessWidget {
@@ -9,11 +11,13 @@ class EmojiSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.watch<ThemeProvider>().isDarkMode;
+
     return Container(
       height: MediaQuery.of(context).size.height * 0.6,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.only(
+      decoration: BoxDecoration(
+        color: isDark ? DarkColors.surface : Colors.white,
+        borderRadius: const BorderRadius.only(
           topLeft: Radius.circular(24),
           topRight: Radius.circular(24),
         ),
@@ -25,7 +29,7 @@ class EmojiSelector extends StatelessWidget {
             width: 40,
             height: 4,
             decoration: BoxDecoration(
-              color: AppColors.slate300,
+              color: ThemeColors.border(isDark),
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -39,12 +43,13 @@ class EmojiSelector extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.slate900,
+                    color: ThemeColors.textPrimary(isDark),
                   ),
                 ),
                 const Spacer(),
                 IconButton(
-                  icon: Icon(Icons.close, color: AppColors.slate600),
+                  icon: Icon(Icons.close,
+                      color: ThemeColors.textSecondary(isDark)),
                   onPressed: () => Navigator.pop(context),
                 ),
               ],
@@ -68,15 +73,35 @@ class EmojiSelector extends StatelessWidget {
                   onTap: () => Navigator.pop(context, emoji),
                   child: Container(
                     decoration: BoxDecoration(
-                      color:
-                          isSelected ? AppColors.slate900 : AppColors.slate100,
+                      gradient: isSelected
+                          ? LinearGradient(
+                              colors: [
+                                AppColors.slate900,
+                                AppColors.slate700,
+                              ],
+                            )
+                          : null,
+                      color: isSelected
+                          ? null
+                          : (isDark
+                              ? DarkColors.surfaceLight
+                              : AppColors.slate100),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
                         color: isSelected
-                            ? AppColors.slate900
-                            : AppColors.slate200,
+                            ? AppColors.slate600
+                            : ThemeColors.border(isDark),
                         width: 2,
                       ),
+                      boxShadow: isSelected
+                          ? [
+                              BoxShadow(
+                                color: AppColors.slate900.withOpacity(0.3),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ]
+                          : null,
                     ),
                     child: Center(
                       child: Text(

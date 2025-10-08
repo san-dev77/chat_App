@@ -14,6 +14,7 @@ class UserModel {
   final String? bio;
   final String bannerColor;
   final String chatBackground;
+  final String chatBackgroundPattern;
 
   UserModel({
     required this.uid,
@@ -29,6 +30,7 @@ class UserModel {
     this.bio,
     this.bannerColor = '#334155', // slate-700 par défaut
     this.chatBackground = 'default', // Fond par défaut
+    this.chatBackgroundPattern = 'none', // Pas de motif par défaut
   });
 
   factory UserModel.fromFirestore(DocumentSnapshot doc) {
@@ -49,6 +51,7 @@ class UserModel {
       bio: data['bio'],
       bannerColor: data['bannerColor'] ?? '#334155',
       chatBackground: data['chatBackground'] ?? 'default',
+      chatBackgroundPattern: data['chatBackgroundPattern'] ?? 'none',
     );
   }
 
@@ -66,6 +69,7 @@ class UserModel {
       'bio': bio,
       'bannerColor': bannerColor,
       'chatBackground': chatBackground,
+      'chatBackgroundPattern': chatBackgroundPattern,
     };
   }
 }
