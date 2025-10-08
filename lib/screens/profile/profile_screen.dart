@@ -2,11 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
+import 'package:intl_phone_field/intl_phone_field.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/theme_provider.dart';
 import '../../models/user_model.dart';
 import '../../utils/constants.dart';
 import '../../widgets/emoji_selector.dart';
 import '../../widgets/color_selector.dart';
+import '../settings/settings_screen.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -17,22 +20,33 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
+  final _fullNameController = TextEditingController();
   final _usernameController = TextEditingController();
+  final _phoneController = TextEditingController();
   final _bioController = TextEditingController();
+  bool _isEditingFullName = false;
   bool _isEditingUsername = false;
+  bool _isEditingPhone = false;
   bool _isEditingBio = false;
+  String? _phoneNumber;
+  String? _countryCode;
 
   @override
   void initState() {
     super.initState();
     final user = context.read<AuthProvider>().currentUser;
+    _fullNameController.text = user?.fullName ?? '';
     _usernameController.text = user?.username ?? '';
+    _phoneController.text = user?.phoneNumber ?? '';
     _bioController.text = user?.bio ?? '';
+    _countryCode = user?.countryCode;
   }
 
   @override
   void dispose() {
+    _fullNameController.dispose();
     _usernameController.dispose();
+    _phoneController.dispose();
     _bioController.dispose();
     super.dispose();
   }
@@ -84,13 +98,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  Future<void> _updateFullName() async {
+    final user = context.read<AuthProvider>().currentUser;
+    if (user == null) return;
+
+    final newFullName = _fullNameController.text.trim();
+    if (newFullName.isEmpty || newFullName.length < 2) {
+      _showErrorMessage('Le nom doit contenir au moins 2 caractères');
+      return;
+    }
+
+    await FirebaseFirestore.instance
+        .collection('users')
+        .doc(user.uid)
+        .update({'fullName': newFullName});
+
+    setState(() => _isEditingFullName = false);
+    _showSuccessMessage('Nom complet mis à jour !');
+  }
+
   Future<void> _updateUsername() async {
     final user = context.read<AuthProvider>().currentUser;
     if (user == null) return;
 
     final newUsername = _usernameController.text.trim();
     if (newUsername.isEmpty || newUsername.length < 3) {
-      _showErrorMessage('Le nom doit contenir au moins 3 caractères');
+      _showErrorMessage(
+          'Le nom d\'utilisateur doit contenir au moins 3 caractères');
       return;
     }
 
@@ -100,7 +134,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
         .update({'username': newUsername});
 
     setState(() => _isEditingUsername = false);
-    _showSuccessMessage('Nom mis à jour !');
+    _showSuccessMessage('Nom d\'utilisateur mis à jour !');
+  }
+
+  Future<void> _updatePhone() async {
+    final user = context.read<AuthProvider>().currentUser;
+    if (user == null) return;
+
+    await FirebaseFirestore.instance.collection('users').doc(user.uid).update({
+      'phoneNumber': _phoneNumber,
+      'countryCode': _countryCode,
+    });
+
+    setState(() => _isEditingPhone = false);
+    _showSuccessMessage('Téléphone mis à jour !');
   }
 
   Future<void> _updateBio() async {
@@ -188,8 +235,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _buildProfileContent(
       BuildContext context, UserModel user, AuthProvider authProvider) {
+    final isDark = context.watch<ThemeProvider>().isDarkMode;
+    
     return Scaffold(
-      backgroundColor: AppColors.slate50,
+      backgroundColor: ThemeColors.background(isDark),
       body: CustomScrollView(
         slivers: [
           // AppBar avec bannière et avatar intégré
@@ -202,6 +251,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
               onPressed: () => Navigator.pop(context),
             ),
             actions: [
+              IconButton(
+                icon: const Icon(Icons.settings_outlined, color: Colors.white),
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const SettingsScreen(),
+                    ),
+                  );
+                },
+                tooltip: 'Paramètres',
+              ),
               IconButton(
                 icon: const Icon(Icons.palette_outlined, color: Colors.white),
                 onPressed: _selectBannerColor,
@@ -255,7 +316,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 style: GoogleFonts.poppins(
                                   fontSize: 18,
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.white,
+                                  color: isDark ? DarkColors.surface : Colors.white,
                                 ),
                               ),
                               Text(
@@ -282,7 +343,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               width: 120,
                               height: 120,
                               decoration: BoxDecoration(
-                                color: Colors.white,
+                                color: isDark ? DarkColors.surface : Colors.white,
                                 borderRadius: BorderRadius.circular(60),
                                 border: Border.all(
                                   color: Colors.white.withOpacity(0.3),
@@ -312,7 +373,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 child: Container(
                                   padding: const EdgeInsets.all(10),
                                   decoration: BoxDecoration(
-                                    color: Colors.white,
+                                    color: isDark ? DarkColors.surface : Colors.white,
                                     shape: BoxShape.circle,
                                     border: Border.all(
                                       color: _hexToColor(user.bannerColor),
@@ -348,23 +409,92 @@ class _ProfileScreenState extends State<ProfileScreen> {
           SliverToBoxAdapter(
             child: Column(
               children: [
-                const SizedBox(height: 24),
-                // Nom d'utilisateur
+                const SizedBox(height: 16),
+                // Nom complet modifiable
+                if (!_isEditingFullName)
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        user.fullName,
+                        style: GoogleFonts.poppins(
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                          color: ThemeColors.textPrimary(isDark),
+                        ),
+                      ),
+                      IconButton(
+                        icon: Icon(Icons.edit_outlined,
+                            color: ThemeColors.textSecondary(isDark), size: 18),
+                        onPressed: () =>
+                            setState(() => _isEditingFullName = true),
+                      ),
+                    ],
+                  )
+                else
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 40),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _fullNameController,
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.poppins(
+                              fontSize: 24,
+                              fontWeight: FontWeight.bold,
+                              color: ThemeColors.textPrimary(isDark),
+                            ),
+                            decoration: InputDecoration(
+                              hintText: 'Nom complet',
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide(
+                                  color: ThemeColors.textPrimary(isDark),
+                                  width: 2,
+                                ),
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16, vertical: 8),
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.check, color: Colors.green),
+                          onPressed: _updateFullName,
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close, color: Colors.red),
+                          onPressed: () {
+                            setState(() {
+                              _isEditingFullName = false;
+                              _fullNameController.text = user.fullName;
+                            });
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: 6),
+                // Nom d'utilisateur modifiable
                 if (!_isEditingUsername)
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
-                        user.username,
-                        style: GoogleFonts.poppins(
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.slate900,
+                        '@${user.username}',
+                        style: GoogleFonts.inter(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: ThemeColors.textSecondary(isDark),
                         ),
                       ),
                       IconButton(
                         icon: Icon(Icons.edit_outlined,
-                            color: AppColors.slate600, size: 20),
+                            color: ThemeColors.textSecondary(isDark), size: 16),
                         onPressed: () =>
                             setState(() => _isEditingUsername = true),
                       ),
@@ -382,7 +512,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             style: GoogleFonts.poppins(
                               fontSize: 24,
                               fontWeight: FontWeight.bold,
-                              color: AppColors.slate900,
+                              color: ThemeColors.textPrimary(isDark),
                             ),
                             decoration: InputDecoration(
                               border: OutlineInputBorder(
@@ -391,7 +521,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               focusedBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
                                 borderSide: BorderSide(
-                                  color: AppColors.slate900,
+                                  color: ThemeColors.textPrimary(isDark),
                                   width: 2,
                                 ),
                               ),
@@ -434,7 +564,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       user.isOnline ? 'En ligne' : 'Hors ligne',
                       style: GoogleFonts.inter(
                         fontSize: 14,
-                        color: AppColors.slate600,
+                        color: ThemeColors.textSecondary(isDark),
                       ),
                     ),
                   ],
@@ -448,7 +578,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: isDark ? DarkColors.surface : Colors.white,
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: AppColors.slate200),
                     ),
@@ -458,13 +588,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         Row(
                           children: [
                             Icon(Icons.info_outline,
-                                color: AppColors.slate600, size: 20),
+                                color: ThemeColors.textSecondary(isDark), size: 20),
                             const SizedBox(width: 8),
                             Text(
                               'Bio',
                               style: GoogleFonts.inter(
                                 fontSize: 12,
-                                color: AppColors.slate600,
+                                color: ThemeColors.textSecondary(isDark),
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
@@ -472,7 +602,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             if (!_isEditingBio)
                               IconButton(
                                 icon: Icon(Icons.edit_outlined,
-                                    color: AppColors.slate600, size: 20),
+                                    color: ThemeColors.textSecondary(isDark), size: 20),
                                 onPressed: () =>
                                     setState(() => _isEditingBio = true),
                               ),
@@ -488,7 +618,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 maxLength: 150,
                                 style: GoogleFonts.inter(
                                   fontSize: 14,
-                                  color: AppColors.slate900,
+                                  color: ThemeColors.textPrimary(isDark),
                                 ),
                                 decoration: InputDecoration(
                                   hintText: 'Ajoutez une bio...',
@@ -503,7 +633,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   focusedBorder: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(12),
                                     borderSide: BorderSide(
-                                      color: AppColors.slate900,
+                                      color: ThemeColors.textPrimary(isDark),
                                       width: 2,
                                     ),
                                   ),
@@ -581,7 +711,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         style: GoogleFonts.poppins(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.slate900,
+                          color: ThemeColors.textPrimary(isDark),
                         ),
                       ),
                       const SizedBox(height: 16),
@@ -590,7 +720,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Container(
                         padding: const EdgeInsets.all(20),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: isDark ? DarkColors.surface : Colors.white,
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(color: AppColors.slate200),
                         ),
@@ -614,7 +744,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     'Email',
                                     style: GoogleFonts.inter(
                                       fontSize: 12,
-                                      color: AppColors.slate600,
+                                      color: ThemeColors.textSecondary(isDark),
                                     ),
                                   ),
                                   const SizedBox(height: 4),
@@ -622,7 +752,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     user.email,
                                     style: GoogleFonts.inter(
                                       fontSize: 14,
-                                      color: AppColors.slate900,
+                                      color: ThemeColors.textPrimary(isDark),
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
@@ -635,11 +765,153 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                       const SizedBox(height: 12),
 
+                      // Téléphone modifiable
+                      Container(
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          color: isDark ? DarkColors.surface : Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: AppColors.slate200),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.slate100,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Icon(Icons.phone_outlined,
+                                      color: AppColors.slate700, size: 20),
+                                ),
+                                const SizedBox(width: 16),
+                                Expanded(
+                                  child: Text(
+                                    'Téléphone',
+                                    style: GoogleFonts.inter(
+                                      fontSize: 12,
+                                      color: ThemeColors.textSecondary(isDark),
+                                    ),
+                                  ),
+                                ),
+                                if (!_isEditingPhone)
+                                  IconButton(
+                                    icon: Icon(Icons.edit_outlined,
+                                        color: ThemeColors.textSecondary(isDark), size: 20),
+                                    onPressed: () =>
+                                        setState(() => _isEditingPhone = true),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            if (_isEditingPhone)
+                              Column(
+                                children: [
+                                  IntlPhoneField(
+                                    controller: _phoneController,
+                                    decoration: InputDecoration(
+                                      hintText: 'Numéro de téléphone',
+                                      hintStyle: GoogleFonts.inter(
+                                        color: AppColors.slate400,
+                                      ),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                        borderSide: BorderSide(
+                                            color: AppColors.slate300),
+                                      ),
+                                      focusedBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                        borderSide: BorderSide(
+                                          color: ThemeColors.textPrimary(isDark),
+                                          width: 2,
+                                        ),
+                                      ),
+                                      contentPadding: const EdgeInsets.all(12),
+                                    ),
+                                    initialCountryCode:
+                                        user.countryCode ?? 'FR',
+                                    style: GoogleFonts.inter(
+                                        color: AppColors.slate900),
+                                    dropdownTextStyle: GoogleFonts.inter(
+                                        color: AppColors.slate900),
+                                    onChanged: (phone) {
+                                      setState(() {
+                                        _phoneNumber = phone.completeNumber;
+                                        _countryCode = phone.countryCode;
+                                      });
+                                    },
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.end,
+                                    children: [
+                                      TextButton.icon(
+                                        onPressed: () {
+                                          setState(() {
+                                            _isEditingPhone = false;
+                                            _phoneController.text =
+                                                user.phoneNumber ?? '';
+                                          });
+                                        },
+                                        icon: const Icon(Icons.close,
+                                            color: Colors.red, size: 18),
+                                        label: Text(
+                                          'Annuler',
+                                          style: GoogleFonts.inter(
+                                              color: Colors.red),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      ElevatedButton.icon(
+                                        onPressed: _updatePhone,
+                                        icon: const Icon(Icons.check, size: 18),
+                                        label: Text(
+                                          'Enregistrer',
+                                          style: GoogleFonts.inter(),
+                                        ),
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: AppColors.slate900,
+                                          foregroundColor: Colors.white,
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius:
+                                                BorderRadius.circular(12),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              )
+                            else
+                              Text(
+                                user.phoneNumber?.isEmpty ?? true
+                                    ? 'Aucun numéro de téléphone'
+                                    : user.phoneNumber!,
+                                style: GoogleFonts.inter(
+                                  fontSize: 14,
+                                  color: user.phoneNumber?.isEmpty ?? true
+                                      ? AppColors.slate400
+                                      : AppColors.slate900,
+                                  fontWeight: FontWeight.w600,
+                                  fontStyle: user.phoneNumber?.isEmpty ?? true
+                                      ? FontStyle.italic
+                                      : FontStyle.normal,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 12),
+
                       // Date d'inscription
                       Container(
                         padding: const EdgeInsets.all(20),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: isDark ? DarkColors.surface : Colors.white,
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(color: AppColors.slate200),
                         ),
@@ -663,7 +935,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     'Membre depuis',
                                     style: GoogleFonts.inter(
                                       fontSize: 12,
-                                      color: AppColors.slate600,
+                                      color: ThemeColors.textSecondary(isDark),
                                     ),
                                   ),
                                   const SizedBox(height: 4),
@@ -672,7 +944,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         .format(user.createdAt),
                                     style: GoogleFonts.inter(
                                       fontSize: 14,
-                                      color: AppColors.slate900,
+                                      color: ThemeColors.textPrimary(isDark),
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
@@ -713,7 +985,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     child: Text(
                                       'Annuler',
                                       style: GoogleFonts.inter(
-                                        color: AppColors.slate600,
+                                        color: ThemeColors.textSecondary(isDark),
                                       ),
                                     ),
                                   ),

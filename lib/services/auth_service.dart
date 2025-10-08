@@ -15,6 +15,9 @@ class AuthService {
     required String email,
     required String password,
     required String username,
+    required String fullName,
+    String? phoneNumber,
+    String? countryCode,
     required String emojiAvatar,
   }) async {
     try {
@@ -28,11 +31,15 @@ class AuthService {
         uid: userCredential.user!.uid,
         email: email,
         username: username,
+        fullName: fullName,
+        phoneNumber: phoneNumber,
+        countryCode: countryCode,
         emojiAvatar: emojiAvatar,
         createdAt: DateTime.now(),
         isOnline: true,
         bio: null,
         bannerColor: '#334155', // Couleur par défaut
+        chatBackground: 'default', // Fond par défaut
       );
 
       await _firestore

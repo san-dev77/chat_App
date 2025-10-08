@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 import '../../models/user_model.dart';
+import '../../providers/theme_provider.dart';
 import '../../utils/constants.dart';
 
 class UserProfileView extends StatelessWidget {
@@ -17,6 +19,8 @@ class UserProfileView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.watch<ThemeProvider>().isDarkMode;
+
     return StreamBuilder<DocumentSnapshot>(
       stream: FirebaseFirestore.instance
           .collection('users')
@@ -32,7 +36,7 @@ class UserProfileView extends StatelessWidget {
         final user = UserModel.fromFirestore(snapshot.data!);
 
         return Scaffold(
-          backgroundColor: AppColors.slate50,
+          backgroundColor: ThemeColors.background(isDark),
           body: CustomScrollView(
             slivers: [
               // AppBar avec bannière et avatar intégré
@@ -151,13 +155,24 @@ class UserProfileView extends StatelessWidget {
                 child: Column(
                   children: [
                     const SizedBox(height: 24),
-                    // Nom d'utilisateur
+                    // Nom complet
                     Text(
-                      user.username,
+                      user.fullName,
                       style: GoogleFonts.poppins(
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.slate900,
+                        color: ThemeColors.textPrimary(isDark),
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 4),
+                    // Nom d'utilisateur
+                    Text(
+                      '@${user.username}',
+                      style: GoogleFonts.inter(
+                        fontSize: 15,
+                        color: ThemeColors.textSecondary(isDark),
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -182,7 +197,7 @@ class UserProfileView extends StatelessWidget {
                             fontSize: 14,
                             color: user.isOnline
                                 ? Colors.green.shade700
-                                : AppColors.slate600,
+                                : ThemeColors.textSecondary(isDark),
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -198,9 +213,10 @@ class UserProfileView extends StatelessWidget {
                           width: double.infinity,
                           padding: const EdgeInsets.all(20),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: ThemeColors.surface(isDark),
                             borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: AppColors.slate200),
+                            border:
+                                Border.all(color: ThemeColors.border(isDark)),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -208,13 +224,14 @@ class UserProfileView extends StatelessWidget {
                               Row(
                                 children: [
                                   Icon(Icons.info_outline,
-                                      color: AppColors.slate600, size: 20),
+                                      color: ThemeColors.textSecondary(isDark),
+                                      size: 20),
                                   const SizedBox(width: 8),
                                   Text(
                                     'Bio',
                                     style: GoogleFonts.inter(
                                       fontSize: 12,
-                                      color: AppColors.slate600,
+                                      color: ThemeColors.textSecondary(isDark),
                                       fontWeight: FontWeight.w500,
                                     ),
                                   ),
@@ -225,7 +242,7 @@ class UserProfileView extends StatelessWidget {
                                 user.bio!,
                                 style: GoogleFonts.inter(
                                   fontSize: 14,
-                                  color: AppColors.slate900,
+                                  color: ThemeColors.textPrimary(isDark),
                                 ),
                               ),
                             ],
@@ -246,7 +263,7 @@ class UserProfileView extends StatelessWidget {
                             style: GoogleFonts.poppins(
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
-                              color: AppColors.slate900,
+                              color: ThemeColors.textPrimary(isDark),
                             ),
                           ),
                           const SizedBox(height: 16),
@@ -255,20 +272,24 @@ class UserProfileView extends StatelessWidget {
                           Container(
                             padding: const EdgeInsets.all(20),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: ThemeColors.surface(isDark),
                               borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: AppColors.slate200),
+                              border:
+                                  Border.all(color: ThemeColors.border(isDark)),
                             ),
                             child: Row(
                               children: [
                                 Container(
                                   padding: const EdgeInsets.all(10),
                                   decoration: BoxDecoration(
-                                    color: AppColors.slate100,
+                                    color: isDark
+                                        ? DarkColors.surfaceLight
+                                        : AppColors.slate100,
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                   child: Icon(Icons.email_outlined,
-                                      color: AppColors.slate700, size: 20),
+                                      color: ThemeColors.textSecondary(isDark),
+                                      size: 20),
                                 ),
                                 const SizedBox(width: 16),
                                 Expanded(
@@ -280,7 +301,8 @@ class UserProfileView extends StatelessWidget {
                                         'Email',
                                         style: GoogleFonts.inter(
                                           fontSize: 12,
-                                          color: AppColors.slate600,
+                                          color:
+                                              ThemeColors.textSecondary(isDark),
                                         ),
                                       ),
                                       const SizedBox(height: 4),
@@ -288,7 +310,8 @@ class UserProfileView extends StatelessWidget {
                                         user.email,
                                         style: GoogleFonts.inter(
                                           fontSize: 14,
-                                          color: AppColors.slate900,
+                                          color:
+                                              ThemeColors.textPrimary(isDark),
                                           fontWeight: FontWeight.w600,
                                         ),
                                       ),
@@ -301,24 +324,89 @@ class UserProfileView extends StatelessWidget {
 
                           const SizedBox(height: 12),
 
+                          // Téléphone (si renseigné)
+                          if (user.phoneNumber != null &&
+                              user.phoneNumber!.isNotEmpty)
+                            Container(
+                              padding: const EdgeInsets.all(20),
+                              decoration: BoxDecoration(
+                                color: ThemeColors.surface(isDark),
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                    color: ThemeColors.border(isDark)),
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(10),
+                                    decoration: BoxDecoration(
+                                      color: isDark
+                                          ? DarkColors.surfaceLight
+                                          : AppColors.slate100,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Icon(Icons.phone_outlined,
+                                        color:
+                                            ThemeColors.textSecondary(isDark),
+                                        size: 20),
+                                  ),
+                                  const SizedBox(width: 16),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Téléphone',
+                                          style: GoogleFonts.inter(
+                                            fontSize: 12,
+                                            color: ThemeColors.textSecondary(
+                                                isDark),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          user.phoneNumber!,
+                                          style: GoogleFonts.inter(
+                                            fontSize: 14,
+                                            color:
+                                                ThemeColors.textPrimary(isDark),
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+
+                          if (user.phoneNumber != null &&
+                              user.phoneNumber!.isNotEmpty)
+                            const SizedBox(height: 12),
+
                           // Date d'inscription
                           Container(
                             padding: const EdgeInsets.all(20),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: ThemeColors.surface(isDark),
                               borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: AppColors.slate200),
+                              border:
+                                  Border.all(color: ThemeColors.border(isDark)),
                             ),
                             child: Row(
                               children: [
                                 Container(
                                   padding: const EdgeInsets.all(10),
                                   decoration: BoxDecoration(
-                                    color: AppColors.slate100,
+                                    color: isDark
+                                        ? DarkColors.surfaceLight
+                                        : AppColors.slate100,
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                   child: Icon(Icons.calendar_today_outlined,
-                                      color: AppColors.slate700, size: 20),
+                                      color: ThemeColors.textSecondary(isDark),
+                                      size: 20),
                                 ),
                                 const SizedBox(width: 16),
                                 Expanded(
@@ -330,7 +418,8 @@ class UserProfileView extends StatelessWidget {
                                         'Membre depuis',
                                         style: GoogleFonts.inter(
                                           fontSize: 12,
-                                          color: AppColors.slate600,
+                                          color:
+                                              ThemeColors.textSecondary(isDark),
                                         ),
                                       ),
                                       const SizedBox(height: 4),
@@ -339,7 +428,8 @@ class UserProfileView extends StatelessWidget {
                                             .format(user.createdAt),
                                         style: GoogleFonts.inter(
                                           fontSize: 14,
-                                          color: AppColors.slate900,
+                                          color:
+                                              ThemeColors.textPrimary(isDark),
                                           fontWeight: FontWeight.w600,
                                         ),
                                       ),

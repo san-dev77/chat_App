@@ -4,23 +4,31 @@ class UserModel {
   final String uid;
   final String email;
   final String username;
+  final String fullName;
+  final String? phoneNumber;
+  final String? countryCode;
   final String emojiAvatar;
   final DateTime createdAt;
   final bool isOnline;
   final DateTime? lastSeen;
   final String? bio;
   final String bannerColor;
+  final String chatBackground;
 
   UserModel({
     required this.uid,
     required this.email,
     required this.username,
+    required this.fullName,
+    this.phoneNumber,
+    this.countryCode,
     required this.emojiAvatar,
     required this.createdAt,
     this.isOnline = false,
     this.lastSeen,
     this.bio,
     this.bannerColor = '#334155', // slate-700 par défaut
+    this.chatBackground = 'default', // Fond par défaut
   });
 
   factory UserModel.fromFirestore(DocumentSnapshot doc) {
@@ -29,6 +37,9 @@ class UserModel {
       uid: doc.id,
       email: data['email'] ?? '',
       username: data['username'] ?? '',
+      fullName: data['fullName'] ?? '',
+      phoneNumber: data['phoneNumber'],
+      countryCode: data['countryCode'],
       emojiAvatar: data['emojiAvatar'] ?? '😊',
       createdAt: (data['createdAt'] as Timestamp).toDate(),
       isOnline: data['isOnline'] ?? false,
@@ -37,6 +48,7 @@ class UserModel {
           : null,
       bio: data['bio'],
       bannerColor: data['bannerColor'] ?? '#334155',
+      chatBackground: data['chatBackground'] ?? 'default',
     );
   }
 
@@ -44,12 +56,16 @@ class UserModel {
     return {
       'email': email,
       'username': username,
+      'fullName': fullName,
+      'phoneNumber': phoneNumber,
+      'countryCode': countryCode,
       'emojiAvatar': emojiAvatar,
       'createdAt': Timestamp.fromDate(createdAt),
       'isOnline': isOnline,
       'lastSeen': lastSeen != null ? Timestamp.fromDate(lastSeen!) : null,
       'bio': bio,
       'bannerColor': bannerColor,
+      'chatBackground': chatBackground,
     };
   }
 }

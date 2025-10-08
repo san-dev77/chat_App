@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
+import '../providers/theme_provider.dart';
 import '../utils/constants.dart';
 
 class EmojiMessagePicker extends StatefulWidget {
@@ -14,6 +16,7 @@ class EmojiMessagePicker extends StatefulWidget {
 class _EmojiMessagePickerState extends State<EmojiMessagePicker>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  final List<String> _selectedEmojis = [];
 
   // Emojis classiques pour les messages
   static const List<String> messageEmojis = [
@@ -187,13 +190,38 @@ class _EmojiMessagePickerState extends State<EmojiMessagePicker>
     super.dispose();
   }
 
+  void _toggleEmoji(String emoji) {
+    setState(() {
+      if (_selectedEmojis.contains(emoji)) {
+        _selectedEmojis.remove(emoji);
+      } else {
+        _selectedEmojis.add(emoji);
+      }
+    });
+  }
+
+  void _sendSelectedEmojis() {
+    if (_selectedEmojis.isNotEmpty) {
+      widget.onEmojiSelected(_selectedEmojis.join());
+      Navigator.pop(context);
+    }
+  }
+
+  void _clearSelection() {
+    setState(() {
+      _selectedEmojis.clear();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    final isDark = context.watch<ThemeProvider>().isDarkMode;
+
     return Container(
-      height: MediaQuery.of(context).size.height * 0.5,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.only(
+      height: MediaQuery.of(context).size.height * 0.6,
+      decoration: BoxDecoration(
+        color: isDark ? DarkColors.surface : Colors.white,
+        borderRadius: const BorderRadius.only(
           topLeft: Radius.circular(24),
           topRight: Radius.circular(24),
         ),
@@ -205,17 +233,109 @@ class _EmojiMessagePickerState extends State<EmojiMessagePicker>
             width: 40,
             height: 4,
             decoration: BoxDecoration(
-              color: AppColors.slate300,
+              color: ThemeColors.border(isDark),
               borderRadius: BorderRadius.circular(2),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 16),
+
+          // Header avec titre et actions
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(
+              children: [
+                Text(
+                  'Envoyer des emojis',
+                  style: GoogleFonts.poppins(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: ThemeColors.textPrimary(isDark),
+                  ),
+                ),
+                const Spacer(),
+                if (_selectedEmojis.isNotEmpty)
+                  TextButton(
+                    onPressed: _clearSelection,
+                    child: Text(
+                      'Effacer',
+                      style: GoogleFonts.inter(
+                        color: Colors.orange,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                IconButton(
+                  icon: Icon(Icons.close,
+                      color: ThemeColors.textSecondary(isDark)),
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ],
+            ),
+          ),
+
+          // Affichage des emojis sélectionnés
+          if (_selectedEmojis.isNotEmpty)
+            Container(
+              margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? DarkColors.surfaceLight.withOpacity(0.5)
+                    : AppColors.slate50,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: AppColors.slate700.withOpacity(0.3),
+                  width: 2,
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        'Sélectionnés (${_selectedEmojis.length})',
+                        style: GoogleFonts.inter(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: ThemeColors.textSecondary(isDark),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: _selectedEmojis.map((emoji) {
+                      return Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              AppColors.slate700,
+                              AppColors.slate600,
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          emoji,
+                          style: const TextStyle(fontSize: 24),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ),
+            ),
+
           // Tabs
           TabBar(
             controller: _tabController,
-            labelColor: AppColors.slate900,
-            unselectedLabelColor: AppColors.slate500,
-            indicatorColor: AppColors.slate900,
+            labelColor: ThemeColors.textPrimary(isDark),
+            unselectedLabelColor: ThemeColors.textSecondary(isDark),
+            indicatorColor: AppColors.slate700,
             labelStyle: GoogleFonts.poppins(
               fontWeight: FontWeight.w600,
               fontSize: 14,
@@ -225,22 +345,67 @@ class _EmojiMessagePickerState extends State<EmojiMessagePicker>
               Tab(text: '✨ Stickers'),
             ],
           ),
+
           // Content
           Expanded(
             child: TabBarView(
               controller: _tabController,
               children: [
-                _buildEmojiGrid(messageEmojis, 28),
-                _buildEmojiGrid(stickers, 32),
+                _buildEmojiGrid(messageEmojis, 28, isDark),
+                _buildEmojiGrid(stickers, 32, isDark),
               ],
             ),
           ),
+
+          // Bouton d'envoi
+          if (_selectedEmojis.isNotEmpty)
+            Container(
+              padding: const EdgeInsets.all(16),
+              child: Container(
+                width: double.infinity,
+                height: 50,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      AppColors.slate900,
+                      AppColors.slate700,
+                    ],
+                  ),
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.slate900.withOpacity(0.3),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: ElevatedButton(
+                  onPressed: _sendSelectedEmojis,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.transparent,
+                    shadowColor: Colors.transparent,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  child: Text(
+                    'Envoyer ${_selectedEmojis.length} emoji${_selectedEmojis.length > 1 ? 's' : ''}',
+                    style: GoogleFonts.inter(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );
   }
 
-  Widget _buildEmojiGrid(List<String> emojis, double size) {
+  Widget _buildEmojiGrid(List<String> emojis, double size, bool isDark) {
     return GridView.builder(
       padding: const EdgeInsets.all(16),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -251,15 +416,39 @@ class _EmojiMessagePickerState extends State<EmojiMessagePicker>
       itemCount: emojis.length,
       itemBuilder: (context, index) {
         final emoji = emojis[index];
+        final isSelected = _selectedEmojis.contains(emoji);
+
         return GestureDetector(
-          onTap: () {
-            widget.onEmojiSelected(emoji);
-            Navigator.pop(context);
-          },
+          onTap: () => _toggleEmoji(emoji),
           child: Container(
             decoration: BoxDecoration(
-              color: AppColors.slate50,
+              gradient: isSelected
+                  ? LinearGradient(
+                      colors: [
+                        AppColors.slate700,
+                        AppColors.slate600,
+                      ],
+                    )
+                  : null,
+              color: isSelected
+                  ? null
+                  : (isDark ? DarkColors.surfaceLight : AppColors.slate50),
               borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: isSelected
+                    ? AppColors.slate500
+                    : ThemeColors.border(isDark),
+                width: isSelected ? 2 : 1,
+              ),
+              boxShadow: isSelected
+                  ? [
+                      BoxShadow(
+                        color: AppColors.slate700.withOpacity(0.3),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ]
+                  : null,
             ),
             child: Center(
               child: Text(

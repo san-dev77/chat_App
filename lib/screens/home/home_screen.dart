@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/theme_provider.dart';
 import '../../models/user_model.dart';
 import '../../models/conversation_model.dart';
 import '../../services/chat_service.dart';
@@ -52,69 +53,141 @@ class HomeScreen extends StatelessWidget {
 
   Widget _buildHomeContent(
       BuildContext context, UserModel user, AuthProvider authProvider) {
+    final isDark = context.watch<ThemeProvider>().isDarkMode;
+
     return Scaffold(
-      backgroundColor: AppColors.slate50,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: AppColors.slate900,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Text(
-                '💬',
-                style: TextStyle(fontSize: 20),
-              ),
+      backgroundColor: ThemeColors.background(isDark),
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(80),
+        child: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: isDark
+                  ? [DarkColors.surface, DarkColors.background]
+                  : [Colors.white, AppColors.slate50],
             ),
-            const SizedBox(width: 12),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'ChatApp',
-                  style: GoogleFonts.poppins(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.slate900,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 10,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              child: Row(
+                children: [
+                  // Logo avec effet
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          AppColors.slate900,
+                          AppColors.slate800,
+                        ],
+                      ),
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.slate900.withOpacity(0.3),
+                          blurRadius: 8,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: const Text(
+                      '💬',
+                      style: TextStyle(fontSize: 24),
+                    ),
                   ),
-                ),
-                Text(
-                  'Accueil',
-                  style: GoogleFonts.inter(
-                    fontSize: 11,
-                    color: AppColors.slate500,
+                  const SizedBox(width: 16),
+                  // Titre
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'ChatApp',
+                          style: GoogleFonts.poppins(
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                            color: ThemeColors.textPrimary(isDark),
+                            height: 1.2,
+                          ),
+                        ),
+                        Text(
+                          'Bienvenue ${user.fullName}',
+                          style: GoogleFonts.inter(
+                            fontSize: 13,
+                            color: ThemeColors.textSecondary(isDark),
+                            fontWeight: FontWeight.w500,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
-            ),
-          ],
-        ),
-        actions: [
-          GestureDetector(
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const ProfileScreen(),
-                ),
-              );
-            },
-            child: Container(
-              margin: const EdgeInsets.only(right: 16),
-              child: CircleAvatar(
-                backgroundColor: AppColors.slate100,
-                child: Text(
-                  user.emojiAvatar,
-                  style: const TextStyle(fontSize: 24),
-                ),
+                  // Avatar cliquable
+                  GestureDetector(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const ProfileScreen(),
+                        ),
+                      );
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            _hexToColor(user.bannerColor),
+                            _hexToColor(user.bannerColor).withOpacity(0.8),
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(28),
+                        boxShadow: [
+                          BoxShadow(
+                            color:
+                                _hexToColor(user.bannerColor).withOpacity(0.4),
+                            blurRadius: 12,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(25),
+                        ),
+                        child: Center(
+                          child: Text(
+                            user.emojiAvatar,
+                            style: const TextStyle(fontSize: 26),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-        ],
+        ),
       ),
       body: StreamBuilder<List<ConversationModel>>(
         stream: ChatService().getUserConversations(user.uid),
@@ -140,21 +213,21 @@ class HomeScreen extends StatelessWidget {
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(24),
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
+                  decoration: BoxDecoration(
+                    color: ThemeColors.surface(isDark),
                     border: Border(
-                      bottom: BorderSide(color: AppColors.slate200),
+                      bottom: BorderSide(color: ThemeColors.border(isDark)),
                     ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Bienvenue ${user.username} !',
+                        'Bienvenue ${user.fullName} !',
                         style: GoogleFonts.poppins(
                           fontSize: 24,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.slate900,
+                          color: ThemeColors.textPrimary(isDark),
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -162,7 +235,7 @@ class HomeScreen extends StatelessWidget {
                         'Aucune conversation pour le moment',
                         style: GoogleFonts.inter(
                           fontSize: 14,
-                          color: AppColors.slate600,
+                          color: ThemeColors.textSecondary(isDark),
                         ),
                       ),
                     ],
@@ -177,7 +250,9 @@ class HomeScreen extends StatelessWidget {
                           width: 120,
                           height: 120,
                           decoration: BoxDecoration(
-                            color: AppColors.slate100,
+                            color: isDark
+                                ? DarkColors.surface
+                                : AppColors.slate100,
                             borderRadius: BorderRadius.circular(60),
                           ),
                           child: const Center(
@@ -193,7 +268,7 @@ class HomeScreen extends StatelessWidget {
                           style: GoogleFonts.poppins(
                             fontSize: 20,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.slate900,
+                            color: ThemeColors.textPrimary(isDark),
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -201,7 +276,7 @@ class HomeScreen extends StatelessWidget {
                           'Commencez à discuter avec vos contacts',
                           style: GoogleFonts.inter(
                             fontSize: 14,
-                            color: AppColors.slate600,
+                            color: ThemeColors.textSecondary(isDark),
                           ),
                         ),
                         const SizedBox(height: 32),
@@ -251,10 +326,9 @@ class HomeScreen extends StatelessWidget {
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [
-                      Colors.white,
-                      AppColors.slate50,
-                    ],
+                    colors: isDark
+                        ? [DarkColors.surface, DarkColors.background]
+                        : [Colors.white, AppColors.slate50],
                   ),
                   boxShadow: [
                     BoxShadow(
@@ -278,7 +352,7 @@ class HomeScreen extends StatelessWidget {
                                 style: GoogleFonts.poppins(
                                   fontSize: 32,
                                   fontWeight: FontWeight.bold,
-                                  color: AppColors.slate900,
+                                  color: ThemeColors.textPrimary(isDark),
                                   height: 1.2,
                                 ),
                               ),
@@ -321,7 +395,7 @@ class HomeScreen extends StatelessWidget {
                                         : 'conversation',
                                     style: GoogleFonts.inter(
                                       fontSize: 14,
-                                      color: AppColors.slate600,
+                                      color: ThemeColors.textSecondary(isDark),
                                     ),
                                   ),
                                 ],
@@ -415,96 +489,10 @@ class HomeScreen extends StatelessWidget {
           },
           backgroundColor: Colors.transparent,
           elevation: 0,
-          child: const Icon(Icons.add_comment_rounded, size: 28),
-        ),
-      ),
-      drawer: Drawer(
-        backgroundColor: Colors.white,
-        child: SafeArea(
-          child: Column(
-            children: [
-              const SizedBox(height: 24),
-              Container(
-                width: 80,
-                height: 80,
-                decoration: BoxDecoration(
-                  color: AppColors.slate100,
-                  borderRadius: BorderRadius.circular(40),
-                ),
-                child: Center(
-                  child: Text(
-                    user.emojiAvatar,
-                    style: const TextStyle(fontSize: 40),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                user.username,
-                style: GoogleFonts.poppins(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.slate900,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                user.email,
-                style: GoogleFonts.inter(
-                  fontSize: 14,
-                  color: AppColors.slate600,
-                ),
-              ),
-              const SizedBox(height: 32),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  children: [
-                    _buildDrawerItem(
-                      icon: Icons.person_outline,
-                      title: 'Mon profil',
-                      onTap: () {
-                        Navigator.pop(context);
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const ProfileScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    _buildDrawerItem(
-                      icon: Icons.people_outline,
-                      title: 'Trouver des contacts',
-                      onTap: () {
-                        Navigator.pop(context);
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const UsersListScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    _buildDrawerItem(
-                      icon: Icons.settings_outlined,
-                      title: 'Paramètres',
-                      onTap: () {},
-                    ),
-                    const Divider(height: 32),
-                    _buildDrawerItem(
-                      icon: Icons.logout,
-                      title: 'Déconnexion',
-                      onTap: () {
-                        authProvider.signOut();
-                        Navigator.pop(context);
-                      },
-                      isDestructive: true,
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          child: const Icon(
+            Icons.add_comment_rounded,
+            size: 28,
+            color: Colors.white,
           ),
         ),
       ),
@@ -532,6 +520,8 @@ class HomeScreen extends StatelessWidget {
         final unreadCount = conversation.unreadCount[currentUserId] ?? 0;
         final isUnread = unreadCount > 0;
 
+        final isDark = context.watch<ThemeProvider>().isDarkMode;
+
         return Container(
           margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
           decoration: BoxDecoration(
@@ -539,16 +529,18 @@ class HomeScreen extends StatelessWidget {
                 ? LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [
-                      Colors.white,
-                      AppColors.slate50,
-                    ],
+                    colors: isDark
+                        ? [DarkColors.surface, DarkColors.surfaceLight]
+                        : [Colors.white, AppColors.slate50],
                   )
                 : null,
-            color: isUnread ? null : Colors.white,
+            color:
+                isUnread ? null : (isDark ? DarkColors.surface : Colors.white),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: isUnread ? AppColors.slate900 : AppColors.slate200,
+              color: isUnread
+                  ? (isDark ? AppColors.slate700 : AppColors.slate900)
+                  : ThemeColors.border(isDark),
               width: isUnread ? 2 : 1,
             ),
             boxShadow: [
@@ -642,17 +634,32 @@ class HomeScreen extends StatelessWidget {
                           Row(
                             children: [
                               Expanded(
-                                child: Text(
-                                  otherUser.username,
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 17,
-                                    fontWeight: isUnread
-                                        ? FontWeight.bold
-                                        : FontWeight.w600,
-                                    color: AppColors.slate900,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      otherUser.fullName,
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 17,
+                                        fontWeight: isUnread
+                                            ? FontWeight.bold
+                                            : FontWeight.w600,
+                                        color: ThemeColors.textPrimary(isDark),
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    Text(
+                                      '@${otherUser.username}',
+                                      style: GoogleFonts.inter(
+                                        fontSize: 12,
+                                        color:
+                                            ThemeColors.textSecondary(isDark),
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
                                 ),
                               ),
                               if (conversation.lastMessageTime != null)
@@ -699,8 +706,8 @@ class HomeScreen extends StatelessWidget {
                                   style: GoogleFonts.inter(
                                     fontSize: 14,
                                     color: isUnread
-                                        ? AppColors.slate900
-                                        : AppColors.slate600,
+                                        ? ThemeColors.textPrimary(isDark)
+                                        : ThemeColors.textSecondary(isDark),
                                     fontWeight: isUnread
                                         ? FontWeight.w600
                                         : FontWeight.normal,
@@ -753,6 +760,8 @@ class HomeScreen extends StatelessWidget {
   }
 
   void _showUserQuickView(BuildContext context, UserModel user) {
+    final isDark = context.read<ThemeProvider>().isDarkMode;
+
     showDialog(
       context: context,
       barrierColor: Colors.black.withOpacity(0.5),
@@ -763,7 +772,7 @@ class HomeScreen extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: isDark ? DarkColors.surface : Colors.white,
             borderRadius: BorderRadius.circular(24),
           ),
           child: Column(
@@ -799,13 +808,24 @@ class HomeScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 20),
-              // Nom
+              // Nom complet
               Text(
-                user.username,
+                user.fullName,
                 style: GoogleFonts.poppins(
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.slate900,
+                  color: ThemeColors.textPrimary(isDark),
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 4),
+              // Username
+              Text(
+                '@${user.username}',
+                style: GoogleFonts.inter(
+                  fontSize: 14,
+                  color: ThemeColors.textSecondary(isDark),
+                  fontWeight: FontWeight.w500,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -840,14 +860,14 @@ class HomeScreen extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: AppColors.slate50,
+                    color: isDark ? DarkColors.surfaceLight : AppColors.slate50,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
                     user.bio!,
                     style: GoogleFonts.inter(
                       fontSize: 13,
-                      color: AppColors.slate700,
+                      color: ThemeColors.textSecondary(isDark),
                     ),
                     textAlign: TextAlign.center,
                     maxLines: 3,
@@ -864,14 +884,16 @@ class HomeScreen extends StatelessWidget {
                       onPressed: () {
                         Navigator.pop(context);
                       },
-                      icon: Icon(Icons.close, color: AppColors.slate600),
+                      icon: Icon(Icons.close,
+                          color: ThemeColors.textSecondary(isDark)),
                       label: Text(
                         'Fermer',
-                        style: GoogleFonts.inter(color: AppColors.slate900),
+                        style: GoogleFonts.inter(
+                            color: ThemeColors.textPrimary(isDark)),
                       ),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 12),
-                        side: BorderSide(color: AppColors.slate300),
+                        side: BorderSide(color: ThemeColors.border(isDark)),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
@@ -947,30 +969,5 @@ class HomeScreen extends StatelessWidget {
     } else {
       return DateFormat('dd/MM').format(dateTime);
     }
-  }
-
-  Widget _buildDrawerItem({
-    required IconData icon,
-    required String title,
-    required VoidCallback onTap,
-    bool isDestructive = false,
-  }) {
-    return ListTile(
-      leading: Icon(
-        icon,
-        color: isDestructive ? Colors.red : AppColors.slate700,
-      ),
-      title: Text(
-        title,
-        style: GoogleFonts.inter(
-          color: isDestructive ? Colors.red : AppColors.slate900,
-          fontWeight: FontWeight.w500,
-        ),
-      ),
-      onTap: onTap,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
-    );
   }
 }

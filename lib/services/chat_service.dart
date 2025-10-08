@@ -127,9 +127,7 @@ class ChatService {
           batch.update(doc.reference, {'isRead': true});
         }
       }
-      if (batch != null) {
-        await batch.commit();
-      }
+      await batch.commit();
     } catch (e) {
       print('Erreur markAsRead: $e');
     }

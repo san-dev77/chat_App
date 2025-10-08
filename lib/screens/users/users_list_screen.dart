@@ -168,6 +168,7 @@ class _UsersListScreenState extends State<UsersListScreen> {
                   users = users
                       .where((user) =>
                           user.username.toLowerCase().contains(_searchQuery) ||
+                          user.fullName.toLowerCase().contains(_searchQuery) ||
                           user.email.toLowerCase().contains(_searchQuery))
                       .toList();
                 }
@@ -347,15 +348,29 @@ class _UsersListScreenState extends State<UsersListScreen> {
                       Row(
                         children: [
                           Expanded(
-                            child: Text(
-                              user.username,
-                              style: GoogleFonts.poppins(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.slate900,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  user.fullName,
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.slate900,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                Text(
+                                  '@${user.username}',
+                                  style: GoogleFonts.inter(
+                                    fontSize: 13,
+                                    color: AppColors.slate500,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
                             ),
                           ),
                           if (user.isOnline)

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'firebase_options.dart';
 import 'providers/auth_provider.dart';
+import 'providers/theme_provider.dart';
 import 'screens/splash_screen.dart';
 import 'utils/constants.dart';
 
@@ -20,22 +21,54 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => AuthProvider(),
-      child: MaterialApp(
-        title: 'ChatApp',
-        debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: AppColors.slate900,
-            primary: AppColors.slate900,
-          ),
-          textTheme: GoogleFonts.interTextTheme(),
-          useMaterial3: true,
-          scaffoldBackgroundColor: AppColors.slate50,
-        ),
-        home: const SplashScreen(),
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider(create: (_) => ThemeProvider()),
+      ],
+      child: Consumer<ThemeProvider>(
+        builder: (context, themeProvider, _) {
+          return MaterialApp(
+            title: 'ChatApp',
+            debugShowCheckedModeBanner: false,
+            themeMode:
+                themeProvider.isDarkMode ? ThemeMode.dark : ThemeMode.light,
+            theme: _lightTheme(),
+            darkTheme: _darkTheme(),
+            home: const SplashScreen(),
+          );
+        },
       ),
+    );
+  }
+
+  ThemeData _lightTheme() {
+    return ThemeData(
+      brightness: Brightness.light,
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: AppColors.slate900,
+        primary: AppColors.slate900,
+        brightness: Brightness.light,
+      ),
+      textTheme: GoogleFonts.interTextTheme(),
+      useMaterial3: true,
+      scaffoldBackgroundColor: AppColors.slate50,
+    );
+  }
+
+  ThemeData _darkTheme() {
+    return ThemeData(
+      brightness: Brightness.dark,
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: AppColors.slate700,
+        primary: AppColors.slate700,
+        brightness: Brightness.dark,
+        surface: DarkColors.surface,
+        background: DarkColors.background,
+      ),
+      textTheme: GoogleFonts.interTextTheme(ThemeData.dark().textTheme),
+      useMaterial3: true,
+      scaffoldBackgroundColor: DarkColors.background,
     );
   }
 }

@@ -33,6 +33,9 @@ class AuthProvider extends ChangeNotifier {
     required String email,
     required String password,
     required String username,
+    required String fullName,
+    String? phoneNumber,
+    String? countryCode,
     required String emojiAvatar,
   }) async {
     try {
@@ -44,6 +47,9 @@ class AuthProvider extends ChangeNotifier {
         email: email,
         password: password,
         username: username,
+        fullName: fullName,
+        phoneNumber: phoneNumber,
+        countryCode: countryCode,
         emojiAvatar: emojiAvatar,
       );
 
