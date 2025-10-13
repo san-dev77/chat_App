@@ -36,8 +36,8 @@ class ReactionDisplay extends StatelessWidget {
               gradient: hasReacted
                   ? LinearGradient(
                       colors: [
-                        AppColors.slate700,
-                        AppColors.slate600,
+                        BrandColors.blueRoyal,
+                        BrandColors.blueElectric,
                       ],
                     )
                   : null,
@@ -56,7 +56,7 @@ class ReactionDisplay extends StatelessWidget {
               boxShadow: [
                 BoxShadow(
                   color: (hasReacted
-                          ? AppColors.slate900
+                          ? BrandColors.bluePrimary
                           : (isDark ? Colors.black : AppColors.slate400))
                       .withOpacity(hasReacted ? 0.3 : 0.1),
                   blurRadius: hasReacted ? 8 : 4,

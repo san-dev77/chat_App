@@ -3,24 +3,31 @@
     "rules": "firestore.rules",
     "indexes": "firestore.indexes.json"
   },
+  "functions": {
+    "source": "functions",
+    "runtime": "nodejs18"
+  },
+  "storage": {
+    "rules": "storage.rules"
+  },
   "flutter": {
     "platforms": {
       "android": {
         "default": {
-          "projectId": "social-8772f",
-          "appId": "1:855181264711:android:32bd2733c7cd64d2d6ee62",
+          "projectId": "social-92503",
+          "appId": "1:694354925020:android:14f0813d0b7045e83beb19",
           "fileOutput": "android/app/google-services.json"
         }
       },
       "dart": {
         "lib/firebase_options.dart": {
-          "projectId": "social-8772f",
+          "projectId": "social-92503",
           "configurations": {
-            "android": "1:855181264711:android:32bd2733c7cd64d2d6ee62",
-            "ios": "1:855181264711:ios:2bffbac03ea939b2d6ee62",
-            "macos": "1:855181264711:ios:2bffbac03ea939b2d6ee62",
-            "web": "1:855181264711:web:1aa69b82ab71b09bd6ee62",
-            "windows": "1:855181264711:web:26ea867b25b4d428d6ee62"
+            "android": "1:694354925020:android:14f0813d0b7045e83beb19",
+            "ios": "1:694354925020:ios:74c222c7ad061ca93beb19",
+            "macos": "1:694354925020:ios:74c222c7ad061ca93beb19",
+            "web": "1:694354925020:web:9996b8cc97f266723beb19",
+            "windows": "1:694354925020:web:1f6b0002d4e9093b3beb19"
           }
         }
       }

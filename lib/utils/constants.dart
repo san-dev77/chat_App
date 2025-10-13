@@ -1,5 +1,33 @@
 import 'package:flutter/material.dart';
 
+// Palette de couleurs principale - Bleus
+class BrandColors {
+  static const blueElectric = Color(0xFF2c75ff); // Bleu électrique
+  static const blueRoyal = Color(0xFF318ce7); // Bleu roi
+  static const bluePrimary = Color(0xFF005b8f); // Bleu primaire
+
+  // Gradient principal (3 couleurs combinées)
+  static const mainGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [blueElectric, blueRoyal, bluePrimary],
+  );
+
+  // Gradient alternatif (inversé)
+  static const altGradient = LinearGradient(
+    begin: Alignment.topRight,
+    end: Alignment.bottomLeft,
+    colors: [bluePrimary, blueRoyal, blueElectric],
+  );
+
+  // Gradient horizontal
+  static const horizontalGradient = LinearGradient(
+    begin: Alignment.centerLeft,
+    end: Alignment.centerRight,
+    colors: [blueElectric, blueRoyal, bluePrimary],
+  );
+}
+
 // Palette de couleurs Slate (Light Mode)
 class AppColors {
   static const slate50 = Color(0xFFF8FAFC);
@@ -38,7 +66,7 @@ class ThemeColors {
       isDark ? DarkColors.textPrimary : AppColors.slate900;
 
   static Color textSecondary(bool isDark) =>
-      isDark ? DarkColors.textSecondary : AppColors.slate400;
+      isDark ? const Color.fromARGB(255, 233, 237, 244) : AppColors.slate400;
 
   static Color border(bool isDark) =>
       isDark ? DarkColors.border : AppColors.slate200;

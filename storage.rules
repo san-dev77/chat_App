@@ -1,0 +1,23 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    
+    // Règles pour les images de profil
+    match /profile_images/{imageFile} {
+      // Tout le monde peut lire les photos de profil
+      allow read: if request.auth != null;
+      // Seul le propriétaire peut uploader/modifier sa photo
+      // Le nom du fichier doit être {userId}.jpg
+      allow write: if request.auth != null && 
+        imageFile.matches('.*[.]jpg') &&
+        imageFile.split('.')[0] == request.auth.uid;
+    }
+    
+    // Règles par défaut pour les autres fichiers
+    match /{allPaths=**} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null;
+    }
+  }
+}
+

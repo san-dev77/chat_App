@@ -181,7 +181,7 @@ class _ChatBackgroundSelectorState extends State<ChatBackgroundSelector>
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [AppColors.slate700, AppColors.slate600],
+                      colors: [BrandColors.blueRoyal, BrandColors.blueElectric],
                     ),
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -218,7 +218,7 @@ class _ChatBackgroundSelectorState extends State<ChatBackgroundSelector>
             controller: _tabController,
             labelColor: ThemeColors.textPrimary(isDark),
             unselectedLabelColor: ThemeColors.textSecondary(isDark),
-            indicatorColor: AppColors.slate700,
+            indicatorColor: BrandColors.blueElectric,
             labelStyle: GoogleFonts.poppins(
               fontWeight: FontWeight.w600,
               fontSize: 14,
@@ -248,7 +248,7 @@ class _ChatBackgroundSelectorState extends State<ChatBackgroundSelector>
               height: 54,
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [AppColors.slate900, AppColors.slate700],
+                  colors: [BrandColors.bluePrimary, BrandColors.blueRoyal],
                 ),
                 borderRadius: BorderRadius.circular(16),
                 boxShadow: [
@@ -319,7 +319,7 @@ class _ChatBackgroundSelectorState extends State<ChatBackgroundSelector>
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
                     color: isSelected
-                        ? AppColors.slate700
+                        ? BrandColors.blueElectric
                         : ThemeColors.border(isDark),
                     width: isSelected ? 3 : 1.5,
                   ),

@@ -90,12 +90,12 @@ class _VoiceMessagePlayerState extends State<VoiceMessagePlayer> {
                 end: Alignment.bottomRight,
                 colors: widget.isDark
                     ? [
-                        AppColors.slate600,
-                        AppColors.slate700,
+                        BrandColors.blueElectric,
+                        BrandColors.blueRoyal,
                       ]
                     : [
-                        AppColors.slate900,
-                        AppColors.slate800,
+                        BrandColors.bluePrimary,
+                        BrandColors.blueRoyal,
                       ],
               )
             : null,
@@ -146,7 +146,7 @@ class _VoiceMessagePlayerState extends State<VoiceMessagePlayer> {
                               Colors.white.withOpacity(0.9),
                               Colors.white.withOpacity(0.7)
                             ]
-                          : [AppColors.slate700, AppColors.slate600],
+                          : [BrandColors.blueElectric, BrandColors.blueRoyal],
                 ),
                 shape: BoxShape.circle,
                 boxShadow: [
@@ -161,9 +161,7 @@ class _VoiceMessagePlayerState extends State<VoiceMessagePlayer> {
               ),
               child: Icon(
                 _isPlaying ? Icons.pause : Icons.play_arrow,
-                color: widget.isMe && !_isPlaying
-                    ? AppColors.slate900
-                    : Colors.white,
+                color: Colors.white,
                 size: 24,
               ),
             ),

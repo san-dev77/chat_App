@@ -279,18 +279,12 @@ class _SignInScreenState extends State<SignInScreen>
                             width: double.infinity,
                             height: 58,
                             decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [
-                                  AppColors.slate900,
-                                  AppColors.slate700,
-                                ],
-                              ),
+                              color: BrandColors.bluePrimary,
                               borderRadius: BorderRadius.circular(16),
                               boxShadow: [
                                 BoxShadow(
-                                  color: AppColors.slate900.withOpacity(0.4),
+                                  color:
+                                      BrandColors.bluePrimary.withOpacity(0.4),
                                   blurRadius: 16,
                                   offset: const Offset(0, 8),
                                 ),
@@ -355,12 +349,7 @@ class _SignInScreenState extends State<SignInScreen>
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 8, vertical: 4),
                               decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: [
-                                    AppColors.slate700,
-                                    AppColors.slate600,
-                                  ],
-                                ),
+                                color: BrandColors.blueElectric,
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(

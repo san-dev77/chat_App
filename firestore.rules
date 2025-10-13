@@ -8,6 +8,9 @@ service cloud.firestore {
       allow read: if request.auth != null;
       // Seul le propriétaire peut modifier son profil
       allow create, update, delete: if request.auth.uid == userId;
+      // Permettre la mise à jour du token FCM uniquement
+      allow update: if request.auth.uid == userId && 
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fcmToken', 'fcmTokenUpdatedAt']);
     }
     
     // Règles pour les conversations
@@ -37,6 +40,24 @@ service cloud.firestore {
          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])));
       allow delete: if request.auth != null && 
         request.auth.uid == resource.data.senderId;
+    }
+    
+    // Règles pour les statuts
+    match /statuses/{statusId} {
+      // Tout utilisateur authentifié peut lire les statuts
+      allow read: if request.auth != null;
+      // L'utilisateur peut créer ses propres statuts
+      allow create: if request.auth != null && 
+        request.auth.uid == request.resource.data.userId;
+      // Le propriétaire peut supprimer son statut
+      // OU n'importe quel utilisateur peut modifier uniquement les champs 'viewedBy' ou 'likedBy'
+      allow update: if request.auth != null && 
+        (request.auth.uid == resource.data.userId ||
+         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewedBy'])) ||
+         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likedBy'])) ||
+         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewedBy', 'likedBy'])));
+      allow delete: if request.auth != null && 
+        request.auth.uid == resource.data.userId;
     }
   }
 }

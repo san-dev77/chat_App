@@ -1,77 +1,34 @@
 {
   "project_info": {
-    "project_number": "855181264711",
-    "project_id": "social-8772f",
-    "storage_bucket": "social-8772f.firebasestorage.app"
+    "project_number": "694354925020",
+    "project_id": "social-92503",
+    "storage_bucket": "social-92503.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:855181264711:android:a5846a7fa05e1019d6ee62",
-        "android_client_info": {
-          "package_name": "com.example.social"
-        }
-      },
-      "oauth_client": [
-        {
-          "client_id": "855181264711-i1q5oh2rqrp6helgcb3t53ticm9maanp.apps.googleusercontent.com",
-          "client_type": 3
-        }
-      ],
-      "api_key": [
-        {
-          "current_key": "AIzaSyBnFHnxxKB4c6Utjgq6PWCprJhHpD_pyNk"
-        }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": [
-            {
-              "client_id": "855181264711-i1q5oh2rqrp6helgcb3t53ticm9maanp.apps.googleusercontent.com",
-              "client_type": 3
-            },
-            {
-              "client_id": "855181264711-i4q1h136ietlafuqu2h1a7ftp8adiuc4.apps.googleusercontent.com",
-              "client_type": 2,
-              "ios_info": {
-                "bundle_id": "com.example.social"
-              }
-            }
-          ]
-        }
-      }
-    },
-    {
-      "client_info": {
-        "mobilesdk_app_id": "1:855181264711:android:32bd2733c7cd64d2d6ee62",
+        "mobilesdk_app_id": "1:694354925020:android:14f0813d0b7045e83beb19",
         "android_client_info": {
           "package_name": "com.example.social2"
         }
       },
       "oauth_client": [
         {
-          "client_id": "855181264711-i1q5oh2rqrp6helgcb3t53ticm9maanp.apps.googleusercontent.com",
+          "client_id": "694354925020-6mc6a8m5mqc5h6uv0upp4v3lsid6em35.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
       "api_key": [
         {
-          "current_key": "AIzaSyBnFHnxxKB4c6Utjgq6PWCprJhHpD_pyNk"
+          "current_key": "AIzaSyCeDj_v2tbxPH2E57LR1HmCD2B7_WhlMUE"
         }
       ],
       "services": {
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "855181264711-i1q5oh2rqrp6helgcb3t53ticm9maanp.apps.googleusercontent.com",
+              "client_id": "694354925020-6mc6a8m5mqc5h6uv0upp4v3lsid6em35.apps.googleusercontent.com",
               "client_type": 3
-            },
-            {
-              "client_id": "855181264711-i4q1h136ietlafuqu2h1a7ftp8adiuc4.apps.googleusercontent.com",
-              "client_type": 2,
-              "ios_info": {
-                "bundle_id": "com.example.social"
-              }
             }
           ]
         }

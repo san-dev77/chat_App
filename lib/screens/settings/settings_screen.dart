@@ -33,8 +33,8 @@ class SettingsScreen extends StatelessWidget {
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [
-                    AppColors.slate900,
-                    AppColors.slate800,
+                    BrandColors.bluePrimary,
+                    BrandColors.blueRoyal,
                   ],
                 ),
                 borderRadius: BorderRadius.circular(12),
@@ -107,8 +107,8 @@ class SettingsScreen extends StatelessWidget {
                               const Color(0xFFFFA500),
                             ]
                           : [
-                              AppColors.slate700,
-                              AppColors.slate900,
+                              BrandColors.blueElectric,
+                              BrandColors.bluePrimary,
                             ],
                     ),
                     borderRadius: BorderRadius.circular(12),

@@ -16,6 +16,7 @@ import '../../widgets/voice_message_recorder.dart';
 import '../../widgets/voice_message_player.dart';
 import '../../widgets/reaction_selector.dart';
 import '../../widgets/reaction_display.dart';
+import '../../widgets/user_avatar.dart';
 import '../../utils/chat_background_patterns.dart';
 import '../profile/user_profile_view.dart';
 
@@ -179,7 +180,7 @@ class _ChatScreenState extends State<ChatScreen> {
             '${_selectedMessages.length} message${_selectedMessages.length > 1 ? 's' : ''} copié${_selectedMessages.length > 1 ? 's' : ''}',
             style: GoogleFonts.inter(color: Colors.white),
           ),
-          backgroundColor: AppColors.slate800,
+          backgroundColor: BrandColors.blueRoyal,
           behavior: SnackBarBehavior.floating,
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -436,19 +437,10 @@ class _ChatScreenState extends State<ChatScreen> {
                                             ),
                                           ],
                                         ),
-                                        child: Container(
-                                          decoration: BoxDecoration(
-                                            color: Colors.white,
-                                            borderRadius:
-                                                BorderRadius.circular(22.5),
-                                          ),
-                                          child: Center(
-                                            child: Text(
-                                              widget.otherUser.emojiAvatar,
-                                              style:
-                                                  const TextStyle(fontSize: 26),
-                                            ),
-                                          ),
+                                        child: UserAvatar(
+                                          user: widget.otherUser,
+                                          size: 45,
+                                          showOnlineIndicator: false,
                                         ),
                                       ),
                                       const SizedBox(width: 12),
@@ -736,14 +728,15 @@ class _ChatScreenState extends State<ChatScreen> {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Icon(Icons.error_outline,
-                                      size: 48, color: AppColors.slate400),
+                                      size: 48,
+                                      color: ThemeColors.textSecondary(isDark)),
                                   const SizedBox(height: 16),
                                   Text(
                                     'Erreur de chargement',
                                     style: GoogleFonts.poppins(
                                       fontSize: 18,
                                       fontWeight: FontWeight.w600,
-                                      color: AppColors.slate900,
+                                      color: ThemeColors.textPrimary(isDark),
                                     ),
                                   ),
                                   const SizedBox(height: 8),
@@ -754,7 +747,8 @@ class _ChatScreenState extends State<ChatScreen> {
                                       snapshot.error.toString(),
                                       style: GoogleFonts.inter(
                                         fontSize: 12,
-                                        color: AppColors.slate600,
+                                        color:
+                                            ThemeColors.textSecondary(isDark),
                                       ),
                                       textAlign: TextAlign.center,
                                     ),
@@ -763,14 +757,17 @@ class _ChatScreenState extends State<ChatScreen> {
                                   ElevatedButton(
                                     onPressed: () => Navigator.pop(context),
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: AppColors.slate900,
+                                      backgroundColor: BrandColors.bluePrimary,
+                                      foregroundColor: Colors.white,
                                       shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(12),
                                       ),
                                     ),
                                     child: Text(
                                       'Retour',
-                                      style: GoogleFonts.inter(),
+                                      style: GoogleFonts.inter(
+                                        fontWeight: FontWeight.w600,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -798,34 +795,61 @@ class _ChatScreenState extends State<ChatScreen> {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Container(
-                                    width: 80,
-                                    height: 80,
+                                    width: 100,
+                                    height: 100,
                                     decoration: BoxDecoration(
-                                      color: AppColors.slate100,
-                                      borderRadius: BorderRadius.circular(40),
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                        colors: isDark
+                                            ? [
+                                                DarkColors.surface,
+                                                DarkColors.surfaceLight
+                                              ]
+                                            : [
+                                                AppColors.slate100,
+                                                AppColors.slate200
+                                              ],
+                                      ),
+                                      borderRadius: BorderRadius.circular(50),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black
+                                              .withOpacity(isDark ? 0.3 : 0.1),
+                                          blurRadius: 20,
+                                          offset: const Offset(0, 8),
+                                        ),
+                                      ],
                                     ),
                                     child: const Center(
                                       child: Text(
                                         '👋',
-                                        style: TextStyle(fontSize: 40),
+                                        style: TextStyle(fontSize: 50),
                                       ),
                                     ),
                                   ),
-                                  const SizedBox(height: 16),
+                                  const SizedBox(height: 24),
                                   Text(
                                     'Commencez la conversation',
                                     style: GoogleFonts.poppins(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.slate900,
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.bold,
+                                      color: ThemeColors.textPrimary(isDark),
                                     ),
                                   ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    'Envoyez votre premier message',
-                                    style: GoogleFonts.inter(
-                                      fontSize: 14,
-                                      color: AppColors.slate600,
+                                  const SizedBox(height: 12),
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 48),
+                                    child: Text(
+                                      'Envoyez votre premier message à ${widget.otherUser.fullName}',
+                                      style: GoogleFonts.inter(
+                                        fontSize: 15,
+                                        color:
+                                            ThemeColors.textSecondary(isDark),
+                                        height: 1.5,
+                                      ),
+                                      textAlign: TextAlign.center,
                                     ),
                                   ),
                                 ],
@@ -875,160 +899,84 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                 ),
 
-                // Input avec design premium
+                // Input style WhatsApp
                 Container(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: isDark
-                          ? [
-                              DarkColors.surface,
-                              DarkColors.background.withOpacity(0.95),
-                            ]
-                          : [
-                              Colors.white,
-                              AppColors.slate50.withOpacity(0.8),
-                            ],
-                    ),
+                    color: isDark ? DarkColors.surface : Colors.white,
                     border: Border(
                       top: BorderSide(
-                        color: isDark
-                            ? Colors.white.withOpacity(0.05)
-                            : AppColors.slate200,
+                        color: isDark ? AppColors.slate800 : AppColors.slate200,
                         width: 1,
                       ),
                     ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(isDark ? 0.4 : 0.08),
-                        blurRadius: 20,
-                        offset: const Offset(0, -4),
-                        spreadRadius: 0,
-                      ),
-                    ],
                   ),
                   child: SafeArea(
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        // Bouton emoji ultra-stylisé
-                        Container(
-                          margin: const EdgeInsets.only(right: 12, bottom: 2),
-                          width: 48,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: isDark
-                                  ? [
-                                      DarkColors.surfaceLight,
-                                      DarkColors.border,
-                                    ]
-                                  : [
-                                      AppColors.slate100,
-                                      AppColors.slate200.withOpacity(0.8),
-                                    ],
-                            ),
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: isDark
-                                  ? Colors.white.withOpacity(0.1)
-                                  : Colors.black.withOpacity(0.05),
-                              width: 1.5,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color:
-                                    (isDark ? Colors.black : AppColors.slate400)
-                                        .withOpacity(isDark ? 0.4 : 0.2),
-                                blurRadius: 8,
-                                offset: const Offset(0, 3),
-                              ),
-                            ],
-                          ),
-                          child: Material(
-                            color: Colors.transparent,
-                            child: InkWell(
-                              onTap: _showEmojiPicker,
-                              borderRadius: BorderRadius.circular(24),
-                              child: const Center(
-                                child: Text(
-                                  '😊',
-                                  style: TextStyle(fontSize: 26),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        // Champ de texte ultra-moderne
+                        // Champ de texte avec emoji intégré
                         Expanded(
                           child: Container(
-                            constraints: const BoxConstraints(maxHeight: 120),
+                            constraints: const BoxConstraints(maxHeight: 100),
                             decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: isDark
-                                    ? [
-                                        DarkColors.surfaceLight
-                                            .withOpacity(0.6),
-                                        DarkColors.surfaceLight
-                                            .withOpacity(0.4),
-                                      ]
-                                    : [
-                                        Colors.white,
-                                        AppColors.slate50,
-                                      ],
-                              ),
-                              borderRadius: BorderRadius.circular(26),
+                              color: isDark
+                                  ? DarkColors.surfaceLight
+                                  : Colors.white,
+                              borderRadius: BorderRadius.circular(24),
                               border: Border.all(
                                 color: isDark
                                     ? Colors.white.withOpacity(0.1)
                                     : AppColors.slate300,
                                 width: 1.5,
                               ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: (isDark
-                                          ? Colors.black
-                                          : AppColors.slate300)
-                                      .withOpacity(isDark ? 0.3 : 0.15),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 2),
+                            ),
+                            child: Row(
+                              children: [
+                                // Emoji intégré
+                                IconButton(
+                                  onPressed: _showEmojiPicker,
+                                  icon: const Text(
+                                    '😊',
+                                    style: TextStyle(fontSize: 24),
+                                  ),
+                                  padding: const EdgeInsets.all(8),
+                                ),
+                                // TextField
+                                Expanded(
+                                  child: TextField(
+                                    controller: _messageController,
+                                    maxLines: null,
+                                    textCapitalization:
+                                        TextCapitalization.sentences,
+                                    style: GoogleFonts.inter(
+                                      color: ThemeColors.textPrimary(isDark),
+                                      fontSize: 15,
+                                    ),
+                                    decoration: InputDecoration(
+                                      hintText: 'Message',
+                                      hintStyle: GoogleFonts.inter(
+                                        color:
+                                            ThemeColors.textSecondary(isDark),
+                                        fontSize: 15,
+                                      ),
+                                      border: InputBorder.none,
+                                      contentPadding: const EdgeInsets.only(
+                                        left: 0,
+                                        right: 12,
+                                        top: 12,
+                                        bottom: 12,
+                                      ),
+                                    ),
+                                    onSubmitted: (_) => _sendMessage(),
+                                  ),
                                 ),
                               ],
                             ),
-                            child: TextField(
-                              controller: _messageController,
-                              maxLines: null,
-                              textCapitalization: TextCapitalization.sentences,
-                              style: GoogleFonts.inter(
-                                color: ThemeColors.textPrimary(isDark),
-                                fontSize: 15,
-                                fontWeight: FontWeight.w500,
-                              ),
-                              decoration: InputDecoration(
-                                hintText: 'Écrivez votre message...',
-                                hintStyle: GoogleFonts.inter(
-                                  color: ThemeColors.textSecondary(isDark),
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w400,
-                                ),
-                                filled: false,
-                                border: InputBorder.none,
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 22,
-                                  vertical: 14,
-                                ),
-                              ),
-                              onSubmitted: (_) => _sendMessage(),
-                            ),
                           ),
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: 8),
                         // Bouton dynamique : vocal si vide, send si texte
                         AnimatedSwitcher(
                           duration: const Duration(milliseconds: 200),
@@ -1039,37 +987,20 @@ class _ChatScreenState extends State<ChatScreen> {
                             );
                           },
                           child: _hasText
-                              ? Container(
+                              ? // Bouton send
+                              Container(
                                   key: const ValueKey('send'),
-                                  margin: const EdgeInsets.only(bottom: 2),
-                                  width: 48,
-                                  height: 48,
+                                  width: 46,
+                                  height: 46,
                                   decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
-                                      colors: [
-                                        AppColors.slate900,
-                                        AppColors.slate700,
-                                      ],
-                                    ),
+                                    gradient: BrandColors.mainGradient,
                                     shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: Colors.white.withOpacity(0.15),
-                                      width: 1.5,
-                                    ),
                                     boxShadow: [
                                       BoxShadow(
-                                        color:
-                                            AppColors.slate900.withOpacity(0.5),
-                                        blurRadius: 12,
-                                        offset: const Offset(0, 4),
-                                      ),
-                                      BoxShadow(
-                                        color:
-                                            AppColors.slate700.withOpacity(0.3),
-                                        blurRadius: 20,
-                                        offset: const Offset(0, 8),
+                                        color: BrandColors.blueElectric
+                                            .withOpacity(0.4),
+                                        blurRadius: 8,
+                                        offset: const Offset(0, 2),
                                       ),
                                     ],
                                   ),
@@ -1077,54 +1008,40 @@ class _ChatScreenState extends State<ChatScreen> {
                                     color: Colors.transparent,
                                     child: InkWell(
                                       onTap: _sendMessage,
-                                      borderRadius: BorderRadius.circular(24),
+                                      borderRadius: BorderRadius.circular(23),
                                       child: const Center(
                                         child: Icon(
                                           Icons.send_rounded,
                                           color: Colors.white,
-                                          size: 24,
+                                          size: 20,
                                         ),
                                       ),
                                     ),
                                   ),
                                 )
-                              : Container(
+                              : // Bouton vocal
+                              Container(
                                   key: const ValueKey('voice'),
-                                  margin: const EdgeInsets.only(bottom: 2),
-                                  width: 48,
-                                  height: 48,
+                                  width: 46,
+                                  height: 46,
                                   decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
-                                      colors: [
-                                        Colors.red.shade400,
-                                        Colors.red.shade600,
-                                      ],
-                                    ),
+                                    color: isDark
+                                        ? BrandColors.blueElectric
+                                        : BrandColors.blueElectric,
                                     shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: Colors.white.withOpacity(0.2),
-                                      width: 1.5,
-                                    ),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Colors.red.withOpacity(0.4),
-                                        blurRadius: 12,
-                                        offset: const Offset(0, 3),
-                                      ),
-                                    ],
                                   ),
                                   child: Material(
                                     color: Colors.transparent,
                                     child: InkWell(
                                       onTap: _showVoiceRecorder,
-                                      borderRadius: BorderRadius.circular(24),
-                                      child: const Center(
+                                      borderRadius: BorderRadius.circular(23),
+                                      child: Center(
                                         child: Icon(
                                           Icons.mic,
-                                          color: Colors.white,
-                                          size: 24,
+                                          color: isDark
+                                              ? ThemeColors.textPrimary(isDark)
+                                              : Colors.white,
+                                          size: 22,
                                         ),
                                       ),
                                     ),
@@ -1174,7 +1091,7 @@ class _ChatScreenState extends State<ChatScreen> {
               dateText,
               style: GoogleFonts.inter(
                 fontSize: 12,
-                color: AppColors.slate500,
+                color: AppColors.slate100,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -1193,15 +1110,49 @@ class _ChatScreenState extends State<ChatScreen> {
 
   double _getEmojiFontSize(String text) {
     final emojiCount = text.trim().split(' ').where((s) => s.isNotEmpty).length;
-    if (emojiCount == 1) return 80;
-    if (emojiCount == 2) return 70;
-    if (emojiCount <= 4) return 56;
-    return 44;
+    if (emojiCount == 1) return 48;
+    if (emojiCount == 2) return 42;
+    if (emojiCount <= 4) return 36;
+    return 30;
   }
 
   Widget _buildMessageBubble(MessageModel message, bool isMe, bool isDark) {
     final currentUser = context.read<AuthProvider>().currentUser!;
     final isSelected = _selectedMessages.contains(message.id);
+
+    return StreamBuilder<DocumentSnapshot>(
+      stream: FirebaseFirestore.instance
+          .collection('users')
+          .doc(currentUser.uid)
+          .snapshots(),
+      builder: (context, userSnapshot) {
+        // Couleur par défaut si pas encore chargé
+        Color userBannerColor = _hexToColor('#334155');
+
+        if (userSnapshot.hasData) {
+          final userData = UserModel.fromFirestore(userSnapshot.data!);
+          userBannerColor = _hexToColor(userData.bannerColor);
+        }
+
+        return _buildMessageBubbleContent(
+          message,
+          isMe,
+          isDark,
+          isSelected,
+          userBannerColor,
+        );
+      },
+    );
+  }
+
+  Widget _buildMessageBubbleContent(
+    MessageModel message,
+    bool isMe,
+    bool isDark,
+    bool isSelected,
+    Color userBannerColor,
+  ) {
+    final currentUser = context.read<AuthProvider>().currentUser!;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
@@ -1221,32 +1172,17 @@ class _ChatScreenState extends State<ChatScreen> {
                   child: Checkbox(
                     value: isSelected,
                     onChanged: (_) => _toggleMessageSelection(message.id),
-                    activeColor: AppColors.slate700,
+                    activeColor: BrandColors.blueElectric,
                     shape: const CircleBorder(),
                   ),
                 ),
               if (!isMe && !_isSelectionMode)
-                Container(
-                  width: 32,
-                  height: 32,
-                  margin: const EdgeInsets.only(right: 8, bottom: 2),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        _hexToColor(widget.otherUser.bannerColor),
-                        _hexToColor(widget.otherUser.bannerColor)
-                            .withOpacity(0.8),
-                      ],
-                    ),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Center(
-                    child: Text(
-                      widget.otherUser.emojiAvatar,
-                      style: const TextStyle(fontSize: 16),
-                    ),
+                Padding(
+                  padding: const EdgeInsets.only(right: 8, bottom: 2),
+                  child: UserAvatar(
+                    user: widget.otherUser,
+                    size: 32,
+                    showOnlineIndicator: false,
                   ),
                 ),
               Flexible(
@@ -1288,21 +1224,17 @@ class _ChatScreenState extends State<ChatScreen> {
                                           ? LinearGradient(
                                               begin: Alignment.topLeft,
                                               end: Alignment.bottomRight,
-                                              colors: isDark
-                                                  ? [
-                                                      AppColors.slate600,
-                                                      AppColors.slate700,
-                                                    ]
-                                                  : [
-                                                      AppColors.slate900,
-                                                      AppColors.slate800,
-                                                    ],
+                                              colors: [
+                                                userBannerColor,
+                                                userBannerColor
+                                                    .withOpacity(0.85),
+                                              ],
                                             )
                                           : null,
                                       color: isMe
                                           ? null
                                           : (isDark
-                                              ? AppColors.slate800
+                                              ? DarkColors.surfaceLight
                                               : Colors.white),
                                       borderRadius: BorderRadius.only(
                                         topLeft: const Radius.circular(20),
@@ -1314,7 +1246,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                       ),
                                       border: isSelected
                                           ? Border.all(
-                                              color: AppColors.slate700,
+                                              color: userBannerColor,
                                               width: 3,
                                             )
                                           : (!isMe
@@ -1323,20 +1255,11 @@ class _ChatScreenState extends State<ChatScreen> {
                                                       ? AppColors.slate700
                                                       : AppColors.slate200,
                                                   width: 1.5)
-                                              : (isDark
-                                                  ? Border.all(
-                                                      color: AppColors.slate500
-                                                          .withOpacity(0.4),
-                                                      width: 1.5)
-                                                  : null)),
+                                              : null),
                                       boxShadow: [
                                         BoxShadow(
                                           color: isMe
-                                              ? (isDark
-                                                  ? Colors.black
-                                                      .withOpacity(0.3)
-                                                  : AppColors.slate900
-                                                      .withOpacity(0.2))
+                                              ? userBannerColor.withOpacity(0.3)
                                               : Colors.black.withOpacity(
                                                   isDark ? 0.15 : 0.06),
                                           blurRadius: 8,
@@ -1365,7 +1288,7 @@ class _ChatScreenState extends State<ChatScreen> {
                             child: Container(
                               padding: const EdgeInsets.all(4),
                               decoration: BoxDecoration(
-                                color: AppColors.slate700,
+                                color: BrandColors.blueElectric,
                                 shape: BoxShape.circle,
                                 boxShadow: [
                                   BoxShadow(
@@ -1400,49 +1323,12 @@ class _ChatScreenState extends State<ChatScreen> {
                     final userData =
                         UserModel.fromFirestore(userSnapshot.data!);
 
-                    return Container(
-                      width: 36,
-                      height: 36,
-                      margin: const EdgeInsets.only(left: 8, bottom: 2),
-                      padding: const EdgeInsets.all(2),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            _hexToColor(userData.bannerColor),
-                            _hexToColor(userData.bannerColor).withOpacity(0.8),
-                          ],
-                        ),
-                        borderRadius: BorderRadius.circular(18),
-                        boxShadow: [
-                          BoxShadow(
-                            color: isDark
-                                ? Colors.black.withOpacity(0.5)
-                                : _hexToColor(userData.bannerColor)
-                                    .withOpacity(0.3),
-                            blurRadius: 8,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                        border: isDark
-                            ? Border.all(
-                                color: Colors.white.withOpacity(0.2),
-                                width: 1.5,
-                              )
-                            : null,
-                      ),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: Center(
-                          child: Text(
-                            userData.emojiAvatar,
-                            style: const TextStyle(fontSize: 18),
-                          ),
-                        ),
+                    return Padding(
+                      padding: const EdgeInsets.only(left: 8, bottom: 2),
+                      child: UserAvatar(
+                        user: userData,
+                        size: 36,
+                        showOnlineIndicator: false,
                       ),
                     );
                   },
@@ -1454,7 +1340,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   child: Checkbox(
                     value: isSelected,
                     onChanged: (_) => _toggleMessageSelection(message.id),
-                    activeColor: AppColors.slate700,
+                    activeColor: BrandColors.blueElectric,
                     shape: const CircleBorder(),
                   ),
                 ),

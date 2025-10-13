@@ -41,50 +41,51 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyAqjgEOOcJCBc01OIsJGd5hNTIsb7S0Yyc',
-    appId: '1:855181264711:web:1aa69b82ab71b09bd6ee62',
-    messagingSenderId: '855181264711',
-    projectId: 'social-8772f',
-    authDomain: 'social-8772f.firebaseapp.com',
-    storageBucket: 'social-8772f.firebasestorage.app',
-    measurementId: 'G-L1K75XL49P',
+    apiKey: 'AIzaSyC_2K6Xf1zFDIbk-TaQLhNNbNPm-hhcv4g',
+    appId: '1:694354925020:web:9996b8cc97f266723beb19',
+    messagingSenderId: '694354925020',
+    projectId: 'social-92503',
+    authDomain: 'social-92503.firebaseapp.com',
+    storageBucket: 'social-92503.firebasestorage.app',
+    measurementId: 'G-6Z7WK9JG68',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyBnFHnxxKB4c6Utjgq6PWCprJhHpD_pyNk',
-    appId: '1:855181264711:android:32bd2733c7cd64d2d6ee62',
-    messagingSenderId: '855181264711',
-    projectId: 'social-8772f',
-    storageBucket: 'social-8772f.firebasestorage.app',
+    apiKey: 'AIzaSyCeDj_v2tbxPH2E57LR1HmCD2B7_WhlMUE',
+    appId: '1:694354925020:android:14f0813d0b7045e83beb19',
+    messagingSenderId: '694354925020',
+    projectId: 'social-92503',
+    storageBucket: 'social-92503.firebasestorage.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyDI9yJT0uXZ7J6ObNy-u1gL3yZtdG7CU-E',
-    appId: '1:855181264711:ios:2bffbac03ea939b2d6ee62',
-    messagingSenderId: '855181264711',
-    projectId: 'social-8772f',
-    storageBucket: 'social-8772f.firebasestorage.app',
-    iosClientId: '855181264711-dd5qpunju3sqcn2naa6epegnc9kigk0l.apps.googleusercontent.com',
+    apiKey: 'AIzaSyDnyPa1Z5DgjZkwBaBHhZtoO5WGDY6yDa8',
+    appId: '1:694354925020:ios:74c222c7ad061ca93beb19',
+    messagingSenderId: '694354925020',
+    projectId: 'social-92503',
+    storageBucket: 'social-92503.firebasestorage.app',
+    iosClientId: '694354925020-u0n1m6oaagnvci8knftt7cdhl1a80jq4.apps.googleusercontent.com',
     iosBundleId: 'com.example.social2',
   );
 
   static const FirebaseOptions macos = FirebaseOptions(
-    apiKey: 'AIzaSyDI9yJT0uXZ7J6ObNy-u1gL3yZtdG7CU-E',
-    appId: '1:855181264711:ios:2bffbac03ea939b2d6ee62',
-    messagingSenderId: '855181264711',
-    projectId: 'social-8772f',
-    storageBucket: 'social-8772f.firebasestorage.app',
-    iosClientId: '855181264711-dd5qpunju3sqcn2naa6epegnc9kigk0l.apps.googleusercontent.com',
+    apiKey: 'AIzaSyDnyPa1Z5DgjZkwBaBHhZtoO5WGDY6yDa8',
+    appId: '1:694354925020:ios:74c222c7ad061ca93beb19',
+    messagingSenderId: '694354925020',
+    projectId: 'social-92503',
+    storageBucket: 'social-92503.firebasestorage.app',
+    iosClientId: '694354925020-u0n1m6oaagnvci8knftt7cdhl1a80jq4.apps.googleusercontent.com',
     iosBundleId: 'com.example.social2',
   );
 
   static const FirebaseOptions windows = FirebaseOptions(
-    apiKey: 'AIzaSyAqjgEOOcJCBc01OIsJGd5hNTIsb7S0Yyc',
-    appId: '1:855181264711:web:26ea867b25b4d428d6ee62',
-    messagingSenderId: '855181264711',
-    projectId: 'social-8772f',
-    authDomain: 'social-8772f.firebaseapp.com',
-    storageBucket: 'social-8772f.firebasestorage.app',
-    measurementId: 'G-WHNB5SV3QN',
+    apiKey: 'AIzaSyC_2K6Xf1zFDIbk-TaQLhNNbNPm-hhcv4g',
+    appId: '1:694354925020:web:1f6b0002d4e9093b3beb19',
+    messagingSenderId: '694354925020',
+    projectId: 'social-92503',
+    authDomain: 'social-92503.firebaseapp.com',
+    storageBucket: 'social-92503.firebasestorage.app',
+    measurementId: 'G-X9EGTS89FJ',
   );
+
 }

@@ -313,8 +313,8 @@ class _EmojiMessagePickerState extends State<EmojiMessagePicker>
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
                             colors: [
-                              AppColors.slate700,
-                              AppColors.slate600,
+                              BrandColors.blueRoyal,
+                              BrandColors.blueElectric,
                             ],
                           ),
                           borderRadius: BorderRadius.circular(12),
@@ -335,7 +335,7 @@ class _EmojiMessagePickerState extends State<EmojiMessagePicker>
             controller: _tabController,
             labelColor: ThemeColors.textPrimary(isDark),
             unselectedLabelColor: ThemeColors.textSecondary(isDark),
-            indicatorColor: AppColors.slate700,
+            indicatorColor: BrandColors.blueElectric,
             labelStyle: GoogleFonts.poppins(
               fontWeight: FontWeight.w600,
               fontSize: 14,
@@ -367,14 +367,14 @@ class _EmojiMessagePickerState extends State<EmojiMessagePicker>
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: [
-                      AppColors.slate900,
-                      AppColors.slate700,
+                      BrandColors.bluePrimary,
+                      BrandColors.blueRoyal,
                     ],
                   ),
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.slate900.withOpacity(0.3),
+                      color: BrandColors.bluePrimary.withOpacity(0.3),
                       blurRadius: 12,
                       offset: const Offset(0, 4),
                     ),
@@ -443,7 +443,7 @@ class _EmojiMessagePickerState extends State<EmojiMessagePicker>
               boxShadow: isSelected
                   ? [
                       BoxShadow(
-                        color: AppColors.slate700.withOpacity(0.3),
+                        color: BrandColors.blueElectric.withOpacity(0.3),
                         blurRadius: 8,
                         offset: const Offset(0, 2),
                       ),

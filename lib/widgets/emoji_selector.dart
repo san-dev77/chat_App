@@ -76,8 +76,8 @@ class EmojiSelector extends StatelessWidget {
                       gradient: isSelected
                           ? LinearGradient(
                               colors: [
-                                AppColors.slate900,
-                                AppColors.slate700,
+                                BrandColors.bluePrimary,
+                                BrandColors.blueRoyal,
                               ],
                             )
                           : null,

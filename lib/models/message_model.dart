@@ -30,7 +30,9 @@ class MessageModel {
       conversationId: data['conversationId'] ?? '',
       senderId: data['senderId'] ?? '',
       text: data['text'] ?? '',
-      timestamp: (data['timestamp'] as Timestamp).toDate(),
+      timestamp: data['timestamp'] != null
+          ? (data['timestamp'] as Timestamp).toDate()
+          : DateTime.now(),
       isRead: data['isRead'] ?? false,
       type: data['type'] ?? 'text',
       duration: data['duration'],

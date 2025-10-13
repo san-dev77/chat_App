@@ -8,6 +8,7 @@ class UserModel {
   final String? phoneNumber;
   final String? countryCode;
   final String emojiAvatar;
+  final String? photoUrl;
   final DateTime createdAt;
   final bool isOnline;
   final DateTime? lastSeen;
@@ -24,6 +25,7 @@ class UserModel {
     this.phoneNumber,
     this.countryCode,
     required this.emojiAvatar,
+    this.photoUrl,
     required this.createdAt,
     this.isOnline = false,
     this.lastSeen,
@@ -43,7 +45,10 @@ class UserModel {
       phoneNumber: data['phoneNumber'],
       countryCode: data['countryCode'],
       emojiAvatar: data['emojiAvatar'] ?? '😊',
-      createdAt: (data['createdAt'] as Timestamp).toDate(),
+      photoUrl: data['photoUrl'],
+      createdAt: data['createdAt'] != null
+          ? (data['createdAt'] as Timestamp).toDate()
+          : DateTime.now(),
       isOnline: data['isOnline'] ?? false,
       lastSeen: data['lastSeen'] != null
           ? (data['lastSeen'] as Timestamp).toDate()
@@ -63,6 +68,7 @@ class UserModel {
       'phoneNumber': phoneNumber,
       'countryCode': countryCode,
       'emojiAvatar': emojiAvatar,
+      'photoUrl': photoUrl,
       'createdAt': Timestamp.fromDate(createdAt),
       'isOnline': isOnline,
       'lastSeen': lastSeen != null ? Timestamp.fromDate(lastSeen!) : null,

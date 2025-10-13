@@ -40,6 +40,8 @@ dependencies:
   firebase_auth: ^5.3.3
   cloud_firestore: ^5.5.2
   firebase_storage: ^12.3.7
+  firebase_messaging: ^15.1.4
+  flutter_local_notifications: ^17.2.3
 
   # State Management & Utils
   provider: ^6.1.2
@@ -49,11 +51,16 @@ dependencies:
   # UI
   google_fonts: ^6.2.1
   intl_phone_field: ^3.2.0
+  image_picker: ^1.1.2
+  crop_your_image: ^1.1.0
 
   # Voice
   flutter_tts: ^4.0.2
   speech_to_text: ^7.0.0
   permission_handler: ^11.3.1
+
+  # Contacts
+  flutter_contacts: ^1.1.9
 
 dev_dependencies:
   flutter_test:

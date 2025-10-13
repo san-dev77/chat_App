@@ -2,17 +2,25 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'firebase_options.dart';
 import 'providers/auth_provider.dart';
 import 'providers/theme_provider.dart';
 import 'screens/splash_screen.dart';
 import 'utils/constants.dart';
+import 'services/notification_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+  // Initialiser les données de formatage pour le français
+  await initializeDateFormatting('fr_FR', null);
+
+  // Initialiser les notifications
+  await NotificationService().initialize();
+
   runApp(const MyApp());
 }
 
@@ -46,8 +54,8 @@ class MyApp extends StatelessWidget {
     return ThemeData(
       brightness: Brightness.light,
       colorScheme: ColorScheme.fromSeed(
-        seedColor: AppColors.slate900,
-        primary: AppColors.slate900,
+        seedColor: BrandColors.bluePrimary,
+        primary: BrandColors.bluePrimary,
         brightness: Brightness.light,
       ),
       textTheme: GoogleFonts.interTextTheme(),

@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../models/user_model.dart';
 import '../../providers/theme_provider.dart';
 import '../../utils/constants.dart';
+import '../../widgets/user_avatar.dart';
 
 class UserProfileView extends StatelessWidget {
   final String userId;
@@ -117,11 +118,8 @@ class UserProfileView extends StatelessWidget {
                           right: 0,
                           child: Center(
                             child: Container(
-                              width: 120,
-                              height: 120,
                               decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(60),
+                                shape: BoxShape.circle,
                                 border: Border.all(
                                   color: Colors.white.withOpacity(0.3),
                                   width: 4,
@@ -135,11 +133,10 @@ class UserProfileView extends StatelessWidget {
                                   ),
                                 ],
                               ),
-                              child: Center(
-                                child: Text(
-                                  user.emojiAvatar,
-                                  style: const TextStyle(fontSize: 56),
-                                ),
+                              child: UserAvatar(
+                                user: user,
+                                size: 120,
+                                showOnlineIndicator: false,
                               ),
                             ),
                           ),

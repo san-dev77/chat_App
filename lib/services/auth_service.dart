@@ -19,6 +19,7 @@ class AuthService {
     String? phoneNumber,
     String? countryCode,
     required String emojiAvatar,
+    String? photoUrl,
   }) async {
     try {
       UserCredential userCredential =
@@ -35,6 +36,7 @@ class AuthService {
         phoneNumber: phoneNumber,
         countryCode: countryCode,
         emojiAvatar: emojiAvatar,
+        photoUrl: photoUrl,
         createdAt: DateTime.now(),
         isOnline: true,
         bio: null,

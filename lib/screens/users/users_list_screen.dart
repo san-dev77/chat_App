@@ -2,11 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter_contacts/flutter_contacts.dart';
+import 'package:permission_handler/permission_handler.dart';
 import '../../models/user_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../services/chat_service.dart';
 import '../../utils/constants.dart';
+import '../../widgets/user_avatar.dart';
 import '../chat/chat_screen.dart';
 
 class UsersListScreen extends StatefulWidget {
@@ -21,6 +24,44 @@ class _UsersListScreenState extends State<UsersListScreen> {
   final _chatService = ChatService();
   String _searchQuery = '';
   bool _isLoading = false;
+  bool _showAllUsers = false;
+  List<Contact> _deviceContacts = [];
+  bool _hasContactsPermission = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadContacts();
+  }
+
+  Future<void> _loadContacts() async {
+    final status = await Permission.contacts.request();
+    if (status.isGranted) {
+      setState(() => _hasContactsPermission = true);
+      try {
+        final contacts = await FlutterContacts.getContacts(
+          withProperties: true,
+          withPhoto: false,
+        );
+        setState(() => _deviceContacts = contacts);
+        print('📱 ${contacts.length} contacts chargés');
+
+        // Debug: afficher quelques numéros pour vérifier
+        for (var i = 0; i < contacts.length && i < 3; i++) {
+          final contact = contacts[i];
+          print('Contact: ${contact.displayName}');
+          for (var phone in contact.phones) {
+            final cleaned = phone.number.replaceAll(RegExp(r'[^\d]'), '');
+            print('  Numéro: ${phone.number} -> Nettoyé: $cleaned');
+          }
+        }
+      } catch (e) {
+        print('Erreur chargement contacts: $e');
+      }
+    } else {
+      print('❌ Permission contacts refusée');
+    }
+  }
 
   @override
   void dispose() {
@@ -28,9 +69,61 @@ class _UsersListScreenState extends State<UsersListScreen> {
     super.dispose();
   }
 
-  Color _hexToColor(String hex) {
-    hex = hex.replaceAll('#', '');
-    return Color(int.parse('FF$hex', radix: 16));
+  bool _isInContacts(UserModel user) {
+    if (!_hasContactsPermission || user.phoneNumber == null) {
+      if (user.phoneNumber == null) {
+        print('❌ ${user.username} n\'a pas de numéro de téléphone');
+      }
+      return false;
+    }
+
+    // Nettoyer le numéro de l'utilisateur (garder seulement les chiffres)
+    final userPhone = user.phoneNumber!.replaceAll(RegExp(r'[^\d]'), '');
+
+    // Si le numéro est trop court, on ne peut pas faire de comparaison fiable
+    if (userPhone.length < 8) {
+      print('❌ Numéro de ${user.username} trop court: $userPhone');
+      return false;
+    }
+
+    print(
+        '🔍 Recherche de ${user.username} (${user.phoneNumber}) -> $userPhone');
+
+    for (var contact in _deviceContacts) {
+      for (var phone in contact.phones) {
+        // Nettoyer le numéro du contact (garder seulement les chiffres)
+        final contactPhone = phone.number.replaceAll(RegExp(r'[^\d]'), '');
+
+        // Ignorer les numéros trop courts
+        if (contactPhone.length < 8) continue;
+
+        // Extraire les 8 derniers chiffres pour comparer (plus fiable)
+        final userLast8 = userPhone.length >= 8
+            ? userPhone.substring(userPhone.length - 8)
+            : userPhone;
+        final contactLast8 = contactPhone.length >= 8
+            ? contactPhone.substring(contactPhone.length - 8)
+            : contactPhone;
+
+        // Vérifier si les 8 derniers chiffres correspondent
+        if (userLast8 == contactLast8) {
+          print('✅ MATCH trouvé! ${user.username} = ${contact.displayName}');
+          print('   User: $userPhone (last8: $userLast8)');
+          print('   Contact: $contactPhone (last8: $contactLast8)');
+          return true;
+        }
+
+        // Vérification alternative : si l'un contient l'autre
+        if (contactPhone.contains(userPhone) ||
+            userPhone.contains(contactPhone)) {
+          print(
+              '✅ MATCH trouvé (contains)! ${user.username} = ${contact.displayName}');
+          return true;
+        }
+      }
+    }
+    print('❌ Aucun match pour ${user.username}');
+    return false;
   }
 
   @override
@@ -41,8 +134,9 @@ class _UsersListScreenState extends State<UsersListScreen> {
     return Scaffold(
       backgroundColor: ThemeColors.background(isDark),
       appBar: AppBar(
-        backgroundColor: ThemeColors.surface(isDark),
+        backgroundColor: isDark ? DarkColors.surface : Colors.white,
         elevation: 0,
+        surfaceTintColor: Colors.transparent,
         leading: IconButton(
           icon: Icon(Icons.arrow_back, color: ThemeColors.textPrimary(isDark)),
           onPressed: () => Navigator.pop(context),
@@ -52,7 +146,7 @@ class _UsersListScreenState extends State<UsersListScreen> {
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: ThemeColors.textPrimary(isDark),
+                color: BrandColors.bluePrimary,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: const Text(
@@ -73,7 +167,7 @@ class _UsersListScreenState extends State<UsersListScreen> {
                   ),
                 ),
                 Text(
-                  'Trouver des contacts',
+                  _showAllUsers ? 'Découvrir' : 'Mes contacts',
                   style: GoogleFonts.inter(
                     fontSize: 11,
                     color: ThemeColors.textSecondary(isDark),
@@ -95,40 +189,180 @@ class _UsersListScreenState extends State<UsersListScreen> {
                 bottom: BorderSide(color: ThemeColors.border(isDark)),
               ),
             ),
-            child: TextField(
-              controller: _searchController,
-              onChanged: (value) =>
-                  setState(() => _searchQuery = value.toLowerCase()),
-              style: GoogleFonts.inter(color: ThemeColors.textPrimary(isDark)),
-              decoration: InputDecoration(
-                hintText: 'Rechercher un utilisateur...',
-                hintStyle:
-                    GoogleFonts.inter(color: ThemeColors.textSecondary(isDark)),
-                prefixIcon: Icon(Icons.search,
-                    color: ThemeColors.textSecondary(isDark)),
-                suffixIcon: _searchQuery.isNotEmpty
-                    ? IconButton(
-                        icon: Icon(Icons.clear,
-                            color: ThemeColors.textSecondary(isDark)),
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() => _searchQuery = '');
-                        },
-                      )
-                    : null,
-                filled: true,
-                fillColor: isDark
-                    ? DarkColors.surfaceLight.withOpacity(0.5)
-                    : AppColors.slate50,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
+            child: Column(
+              children: [
+                TextField(
+                  controller: _searchController,
+                  onChanged: (value) =>
+                      setState(() => _searchQuery = value.toLowerCase()),
+                  style: GoogleFonts.inter(
+                    color: isDark ? Colors.white : AppColors.slate900,
+                    fontSize: 15,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: 'Rechercher un utilisateur...',
+                    hintStyle: GoogleFonts.inter(
+                      color: isDark ? Colors.white54 : AppColors.slate500,
+                      fontSize: 15,
+                    ),
+                    prefixIcon: Icon(
+                      Icons.search,
+                      color: isDark ? Colors.white70 : AppColors.slate600,
+                      size: 22,
+                    ),
+                    suffixIcon: _searchQuery.isNotEmpty
+                        ? IconButton(
+                            icon: Icon(
+                              Icons.clear,
+                              color:
+                                  isDark ? Colors.white70 : AppColors.slate600,
+                            ),
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() => _searchQuery = '');
+                            },
+                          )
+                        : null,
+                    filled: true,
+                    fillColor: isDark ? DarkColors.surfaceLight : Colors.white,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(
+                        color: isDark
+                            ? Colors.white.withOpacity(0.1)
+                            : AppColors.slate300,
+                        width: 1.5,
+                      ),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(
+                        color: isDark
+                            ? Colors.white.withOpacity(0.1)
+                            : AppColors.slate300,
+                        width: 1.5,
+                      ),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(
+                        color: BrandColors.blueElectric,
+                        width: 2,
+                      ),
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
+                  ),
                 ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-              ),
+                if (_hasContactsPermission) ...[
+                  const SizedBox(height: 12),
+                  // Toggle Contacts / Découvrir
+                  Container(
+                    decoration: BoxDecoration(
+                      color:
+                          isDark ? DarkColors.surfaceLight : AppColors.slate100,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: isDark
+                            ? Colors.white.withOpacity(0.1)
+                            : AppColors.slate200,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () => setState(() => _showAllUsers = false),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              decoration: BoxDecoration(
+                                color: !_showAllUsers
+                                    ? BrandColors.blueElectric
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.contacts_outlined,
+                                    size: 18,
+                                    color: !_showAllUsers
+                                        ? Colors.white
+                                        : (isDark
+                                            ? Colors.white60
+                                            : AppColors.slate600),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    'Mes contacts',
+                                    style: GoogleFonts.inter(
+                                      fontSize: 14,
+                                      fontWeight: !_showAllUsers
+                                          ? FontWeight.w600
+                                          : FontWeight.w500,
+                                      color: !_showAllUsers
+                                          ? Colors.white
+                                          : (isDark
+                                              ? Colors.white60
+                                              : AppColors.slate600),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () => setState(() => _showAllUsers = true),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              decoration: BoxDecoration(
+                                color: _showAllUsers
+                                    ? BrandColors.blueElectric
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.explore_outlined,
+                                    size: 18,
+                                    color: _showAllUsers
+                                        ? Colors.white
+                                        : (isDark
+                                            ? Colors.white60
+                                            : AppColors.slate600),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    'Découvrir',
+                                    style: GoogleFonts.inter(
+                                      fontSize: 14,
+                                      fontWeight: _showAllUsers
+                                          ? FontWeight.w600
+                                          : FontWeight.w500,
+                                      color: _showAllUsers
+                                          ? Colors.white
+                                          : (isDark
+                                              ? Colors.white60
+                                              : AppColors.slate600),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
 
@@ -180,6 +414,11 @@ class _UsersListScreenState extends State<UsersListScreen> {
                       .toList();
                 }
 
+                // Filtrer selon l'onglet sélectionné
+                if (!_showAllUsers && _hasContactsPermission) {
+                  users = users.where((user) => _isInContacts(user)).toList();
+                }
+
                 if (users.isEmpty) {
                   return Center(
                     child: Column(
@@ -194,18 +433,20 @@ class _UsersListScreenState extends State<UsersListScreen> {
                                 : AppColors.slate100,
                             borderRadius: BorderRadius.circular(50),
                           ),
-                          child: const Center(
+                          child: Center(
                             child: Text(
-                              '🔍',
-                              style: TextStyle(fontSize: 48),
+                              _showAllUsers ? '🌍' : '👥',
+                              style: const TextStyle(fontSize: 48),
                             ),
                           ),
                         ),
                         const SizedBox(height: 24),
                         Text(
-                          _searchQuery.isEmpty
-                              ? 'Aucun utilisateur'
-                              : 'Aucun résultat',
+                          _searchQuery.isNotEmpty
+                              ? 'Aucun résultat'
+                              : (_showAllUsers
+                                  ? 'Aucun utilisateur'
+                                  : 'Aucun contact'),
                           style: GoogleFonts.poppins(
                             fontSize: 20,
                             fontWeight: FontWeight.w600,
@@ -214,13 +455,16 @@ class _UsersListScreenState extends State<UsersListScreen> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          _searchQuery.isEmpty
-                              ? 'Les utilisateurs apparaîtront ici'
-                              : 'Essayez un autre nom',
+                          _searchQuery.isNotEmpty
+                              ? 'Essayez un autre nom'
+                              : (_showAllUsers
+                                  ? 'Les utilisateurs apparaîtront ici'
+                                  : 'Invitez vos contacts à rejoindre'),
                           style: GoogleFonts.inter(
                             fontSize: 14,
                             color: ThemeColors.textSecondary(isDark),
                           ),
+                          textAlign: TextAlign.center,
                         ),
                       ],
                     ),
@@ -232,7 +476,8 @@ class _UsersListScreenState extends State<UsersListScreen> {
                   itemCount: users.length,
                   itemBuilder: (context, index) {
                     final user = users[index];
-                    return _buildUserCard(user, isDark);
+                    final isContact = _isInContacts(user);
+                    return _buildUserCard(user, isDark, isContact);
                   },
                 );
               },
@@ -283,73 +528,50 @@ class _UsersListScreenState extends State<UsersListScreen> {
     }
   }
 
-  Widget _buildUserCard(UserModel user, bool isDark) {
+  Widget _buildUserCard(UserModel user, bool isDark, bool isContact) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: isDark ? DarkColors.surface : Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: ThemeColors.border(isDark)),
+        borderRadius: BorderRadius.circular(20),
+        border: isContact
+            ? Border.all(
+                color: BrandColors.blueElectric,
+                width: 2,
+              )
+            : Border.all(
+                color: isDark
+                    ? Colors.white.withOpacity(0.05)
+                    : AppColors.slate200,
+                width: 1,
+              ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
+            color: isContact
+                ? BrandColors.blueElectric.withOpacity(0.1)
+                : (isDark
+                    ? Colors.black.withOpacity(0.3)
+                    : AppColors.slate900.withOpacity(0.08)),
+            blurRadius: isContact ? 16 : 12,
+            spreadRadius: isContact ? 1 : 0,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
           onTap: _isLoading ? null : () => _openChat(user),
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Row(
               children: [
                 // Avatar avec bannière en fond
-                Stack(
-                  children: [
-                    Container(
-                      width: 60,
-                      height: 60,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            _hexToColor(user.bannerColor),
-                            _hexToColor(user.bannerColor).withOpacity(0.8),
-                          ],
-                        ),
-                        borderRadius: BorderRadius.circular(30),
-                      ),
-                      child: Center(
-                        child: Text(
-                          user.emojiAvatar,
-                          style: const TextStyle(fontSize: 28),
-                        ),
-                      ),
-                    ),
-                    // Indicateur en ligne
-                    if (user.isOnline)
-                      Positioned(
-                        bottom: 0,
-                        right: 0,
-                        child: Container(
-                          width: 16,
-                          height: 16,
-                          decoration: BoxDecoration(
-                            color: Colors.green,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                                color:
-                                    isDark ? DarkColors.surface : Colors.white,
-                                width: 2),
-                          ),
-                        ),
-                      ),
-                  ],
+                UserAvatar(
+                  user: user,
+                  size: 60,
+                  showOnlineIndicator: true,
                 ),
                 const SizedBox(width: 16),
                 // Informations
@@ -363,21 +585,66 @@ class _UsersListScreenState extends State<UsersListScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  user.fullName,
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
-                                    color: ThemeColors.textPrimary(isDark),
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        user.fullName,
+                                        style: GoogleFonts.poppins(
+                                          fontSize: 17,
+                                          fontWeight: FontWeight.w700,
+                                          color: isDark
+                                              ? Colors.white
+                                              : AppColors.slate900,
+                                          letterSpacing: -0.3,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    if (isContact)
+                                      Container(
+                                        margin: const EdgeInsets.only(left: 8),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: BrandColors.blueElectric
+                                              .withOpacity(0.15),
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              Icons.contacts,
+                                              size: 13,
+                                              color: BrandColors.blueElectric,
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              'Contact',
+                                              style: GoogleFonts.inter(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
+                                                color: BrandColors.blueElectric,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                  ],
                                 ),
                                 Text(
                                   '@${user.username}',
                                   style: GoogleFonts.inter(
-                                    fontSize: 13,
-                                    color: ThemeColors.textSecondary(isDark),
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w500,
+                                    color: isDark
+                                        ? Colors.white70
+                                        : AppColors.slate600,
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -389,19 +656,36 @@ class _UsersListScreenState extends State<UsersListScreen> {
                             Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 8,
-                                vertical: 4,
+                                vertical: 5,
                               ),
                               decoration: BoxDecoration(
                                 color: Colors.green.shade50,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Text(
-                                'En ligne',
-                                style: GoogleFonts.inter(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.green.shade700,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: Colors.green.shade200,
                                 ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 6,
+                                    height: 6,
+                                    decoration: BoxDecoration(
+                                      color: Colors.green.shade600,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    'En ligne',
+                                    style: GoogleFonts.inter(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.green.shade700,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                         ],
@@ -411,8 +695,9 @@ class _UsersListScreenState extends State<UsersListScreen> {
                         Text(
                           user.bio!,
                           style: GoogleFonts.inter(
-                            fontSize: 13,
-                            color: ThemeColors.textSecondary(isDark),
+                            fontSize: 14,
+                            height: 1.3,
+                            color: isDark ? Colors.white70 : AppColors.slate700,
                           ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -422,7 +707,7 @@ class _UsersListScreenState extends State<UsersListScreen> {
                           user.email,
                           style: GoogleFonts.inter(
                             fontSize: 13,
-                            color: ThemeColors.textSecondary(isDark),
+                            color: isDark ? Colors.white60 : AppColors.slate600,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -435,12 +720,12 @@ class _UsersListScreenState extends State<UsersListScreen> {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: ThemeColors.textPrimary(isDark),
+                    color: BrandColors.bluePrimary,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(
+                  child: const Icon(
                     Icons.chat_bubble_outline,
-                    color: isDark ? Colors.black : Colors.white,
+                    color: Colors.white,
                     size: 20,
                   ),
                 ),

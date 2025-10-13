@@ -144,7 +144,7 @@ class _VoiceMessageRecorderState extends State<VoiceMessageRecorder> {
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [AppColors.slate700, AppColors.slate600],
+                    colors: [BrandColors.blueRoyal, BrandColors.blueElectric],
                   ),
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -220,7 +220,7 @@ class _VoiceMessageRecorderState extends State<VoiceMessageRecorder> {
                     gradient: LinearGradient(
                       colors: _isListening
                           ? [Colors.red.shade400, Colors.red.shade600]
-                          : [AppColors.slate600, AppColors.slate700],
+                          : [BrandColors.blueElectric, BrandColors.blueRoyal],
                     ),
                     shape: BoxShape.circle,
                     boxShadow: [
@@ -316,12 +316,14 @@ class _VoiceMessageRecorderState extends State<VoiceMessageRecorder> {
                     gradient: LinearGradient(
                       colors: _isListening
                           ? [Colors.red.shade600, Colors.red.shade700]
-                          : [AppColors.slate900, AppColors.slate700],
+                          : [BrandColors.bluePrimary, BrandColors.blueRoyal],
                     ),
                     borderRadius: BorderRadius.circular(16),
                     boxShadow: [
                       BoxShadow(
-                        color: (_isListening ? Colors.red : AppColors.slate900)
+                        color: (_isListening
+                                ? Colors.red
+                                : BrandColors.bluePrimary)
                             .withOpacity(0.4),
                         blurRadius: 12,
                         offset: const Offset(0, 4),

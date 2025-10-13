@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../models/user_model.dart';
 import '../services/auth_service.dart';
+import '../services/notification_service.dart';
 
 class AuthProvider extends ChangeNotifier {
   final AuthService _authService = AuthService();
@@ -22,6 +23,8 @@ class AuthProvider extends ChangeNotifier {
     _authService.authStateChanges.listen((User? user) async {
       if (user != null) {
         _currentUser = await _authService.getUserData(user.uid);
+        // Sauvegarder le token FCM
+        await NotificationService().saveTokenToDatabase(user.uid);
       } else {
         _currentUser = null;
       }
@@ -37,6 +40,7 @@ class AuthProvider extends ChangeNotifier {
     String? phoneNumber,
     String? countryCode,
     required String emojiAvatar,
+    String? photoUrl,
   }) async {
     try {
       _isLoading = true;
@@ -51,6 +55,7 @@ class AuthProvider extends ChangeNotifier {
         phoneNumber: phoneNumber,
         countryCode: countryCode,
         emojiAvatar: emojiAvatar,
+        photoUrl: photoUrl,
       );
 
       _isLoading = false;

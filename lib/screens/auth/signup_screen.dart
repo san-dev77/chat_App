@@ -1,11 +1,17 @@
+import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:intl_phone_field/intl_phone_field.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:firebase_storage/firebase_storage.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../utils/constants.dart';
 import '../../widgets/emoji_selector.dart';
+import '../../widgets/image_crop_screen.dart';
 
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
@@ -23,6 +29,8 @@ class _SignUpScreenState extends State<SignUpScreen>
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   String _selectedEmoji = '😊';
+  Uint8List? _croppedImageData;
+  bool _usePhoto = false;
   bool _obscurePassword = true;
   String? _phoneNumber;
   String? _countryCode;
@@ -67,13 +75,60 @@ class _SignUpScreenState extends State<SignUpScreen>
       builder: (context) => EmojiSelector(currentEmoji: _selectedEmoji),
     );
     if (emoji != null) {
-      setState(() => _selectedEmoji = emoji);
+      setState(() {
+        _selectedEmoji = emoji;
+        _usePhoto = false;
+        _croppedImageData = null;
+      });
+    }
+  }
+
+  Future<void> _pickImage() async {
+    final picker = ImagePicker();
+    final pickedFile = await picker.pickImage(source: ImageSource.gallery);
+
+    if (pickedFile != null && mounted) {
+      // Ouvrir l'écran de recadrage
+      final croppedData = await Navigator.push<Uint8List>(
+        context,
+        MaterialPageRoute(
+          builder: (context) =>
+              ImageCropScreen(imageFile: File(pickedFile.path)),
+        ),
+      );
+
+      if (croppedData != null) {
+        setState(() {
+          _croppedImageData = croppedData;
+          _usePhoto = true;
+        });
+      }
+    }
+  }
+
+  Future<String?> _uploadProfileImage(String userId) async {
+    if (_croppedImageData == null) return null;
+
+    try {
+      final ref = FirebaseStorage.instance
+          .ref()
+          .child('profile_images')
+          .child('$userId.jpg');
+
+      await ref.putData(_croppedImageData!);
+      final url = await ref.getDownloadURL();
+      return url;
+    } catch (e) {
+      print('Erreur upload image: $e');
+      return null;
     }
   }
 
   Future<void> _signUp() async {
     if (_formKey.currentState!.validate()) {
       final authProvider = context.read<AuthProvider>();
+
+      // D'abord créer le compte sans photo pour obtenir l'uid
       final success = await authProvider.signUp(
         email: _emailController.text.trim(),
         password: _passwordController.text,
@@ -82,10 +137,29 @@ class _SignUpScreenState extends State<SignUpScreen>
         phoneNumber: _phoneNumber,
         countryCode: _countryCode,
         emojiAvatar: _selectedEmoji,
+        photoUrl: null, // On uploadera après
       );
 
       if (success && mounted) {
-        Navigator.pop(context);
+        // Si une photo est sélectionnée, l'uploader
+        if (_usePhoto &&
+            _croppedImageData != null &&
+            authProvider.currentUser != null) {
+          final photoUrl =
+              await _uploadProfileImage(authProvider.currentUser!.uid);
+
+          if (photoUrl != null) {
+            // Mettre à jour le profil avec l'URL de la photo
+            await FirebaseFirestore.instance
+                .collection('users')
+                .doc(authProvider.currentUser!.uid)
+                .update({'photoUrl': photoUrl});
+          }
+        }
+
+        if (mounted) {
+          Navigator.pop(context);
+        }
       }
     }
   }
@@ -171,78 +245,94 @@ class _SignUpScreenState extends State<SignUpScreen>
 
                       const SizedBox(height: 40),
 
-                      // Sélection d'emoji avec style amélioré
+                      // Sélection d'avatar (emoji ou photo)
                       Center(
-                        child: GestureDetector(
-                          onTap: _selectEmoji,
-                          child: Container(
-                            width: 110,
-                            height: 110,
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [
-                                  AppColors.slate700,
-                                  AppColors.slate600,
-                                ],
-                              ),
-                              borderRadius: BorderRadius.circular(55),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: AppColors.slate900.withOpacity(0.3),
-                                  blurRadius: 20,
-                                  offset: const Offset(0, 10),
+                        child: Column(
+                          children: [
+                            // Avatar
+                            GestureDetector(
+                              onTap: _usePhoto ? _pickImage : _selectEmoji,
+                              child: Container(
+                                width: 120,
+                                height: 120,
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                    colors: [
+                                      BrandColors.blueElectric,
+                                      BrandColors.blueRoyal,
+                                    ],
+                                  ),
+                                  borderRadius: BorderRadius.circular(60),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: BrandColors.bluePrimary
+                                          .withOpacity(0.3),
+                                      blurRadius: 20,
+                                      offset: const Offset(0, 10),
+                                    ),
+                                  ],
                                 ),
-                              ],
-                            ),
-                            child: Container(
-                              margin: const EdgeInsets.all(4),
-                              decoration: BoxDecoration(
-                                color:
-                                    isDark ? DarkColors.surface : Colors.white,
-                                borderRadius: BorderRadius.circular(51),
-                              ),
-                              child: Stack(
-                                children: [
-                                  Center(
-                                    child: Text(
-                                      _selectedEmoji,
-                                      style: const TextStyle(fontSize: 50),
-                                    ),
+                                child: Container(
+                                  margin: const EdgeInsets.all(4),
+                                  decoration: BoxDecoration(
+                                    color: isDark
+                                        ? DarkColors.surface
+                                        : Colors.white,
+                                    borderRadius: BorderRadius.circular(56),
                                   ),
-                                  Positioned(
-                                    bottom: 2,
-                                    right: 2,
-                                    child: Container(
-                                      padding: const EdgeInsets.all(8),
-                                      decoration: BoxDecoration(
-                                        gradient: LinearGradient(
-                                          colors: [
-                                            AppColors.slate900,
-                                            AppColors.slate700,
-                                          ],
-                                        ),
-                                        shape: BoxShape.circle,
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color:
-                                                Colors.black.withOpacity(0.3),
-                                            blurRadius: 8,
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(56),
+                                    child: _usePhoto &&
+                                            _croppedImageData != null
+                                        ? Image.memory(
+                                            _croppedImageData!,
+                                            fit: BoxFit.cover,
+                                          )
+                                        : Center(
+                                            child: Text(
+                                              _selectedEmoji,
+                                              style:
+                                                  const TextStyle(fontSize: 56),
+                                            ),
                                           ),
-                                        ],
-                                      ),
-                                      child: const Icon(
-                                        Icons.edit,
-                                        color: Colors.white,
-                                        size: 14,
-                                      ),
-                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            // Boutons de choix
+                            Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? DarkColors.surfaceLight
+                                    : AppColors.slate100,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  _buildAvatarTypeButton(
+                                    icon: Icons.emoji_emotions_outlined,
+                                    label: 'Emoji',
+                                    isSelected: !_usePhoto,
+                                    onTap: _selectEmoji,
+                                    isDark: isDark,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  _buildAvatarTypeButton(
+                                    icon: Icons.photo_camera_outlined,
+                                    label: 'Photo',
+                                    isSelected: _usePhoto,
+                                    onTap: _pickImage,
+                                    isDark: isDark,
                                   ),
                                 ],
                               ),
                             ),
-                          ),
+                          ],
                         ),
                       ),
 
@@ -334,18 +424,20 @@ class _SignUpScreenState extends State<SignUpScreen>
                                   focusedBorder: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(16),
                                     borderSide: BorderSide(
-                                      color: AppColors.slate700,
+                                      color: BrandColors.blueElectric,
                                       width: 2,
                                     ),
                                   ),
+                                  counterText: '',
                                 ),
-                                initialCountryCode: 'FR',
+                                initialCountryCode: 'ML',
                                 style: GoogleFonts.inter(
                                   color: ThemeColors.textPrimary(isDark),
                                 ),
                                 dropdownTextStyle: GoogleFonts.inter(
                                   color: ThemeColors.textPrimary(isDark),
                                 ),
+                                disableLengthCheck: true,
                                 onChanged: (phone) {
                                   setState(() {
                                     _phoneNumber = phone.completeNumber;
@@ -451,14 +543,15 @@ class _SignUpScreenState extends State<SignUpScreen>
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
                                 colors: [
-                                  AppColors.slate900,
-                                  AppColors.slate700,
+                                  BrandColors.bluePrimary,
+                                  BrandColors.blueRoyal,
                                 ],
                               ),
                               borderRadius: BorderRadius.circular(16),
                               boxShadow: [
                                 BoxShadow(
-                                  color: AppColors.slate900.withOpacity(0.4),
+                                  color:
+                                      BrandColors.bluePrimary.withOpacity(0.4),
                                   blurRadius: 16,
                                   offset: const Offset(0, 8),
                                 ),
@@ -553,6 +646,47 @@ class _SignUpScreenState extends State<SignUpScreen>
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: const BorderSide(color: Colors.red, width: 2),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAvatarTypeButton({
+    required IconData icon,
+    required String label,
+    required bool isSelected,
+    required VoidCallback onTap,
+    required bool isDark,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+        decoration: BoxDecoration(
+          color: isSelected ? BrandColors.blueElectric : Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 18,
+              color:
+                  isSelected ? Colors.white : ThemeColors.textSecondary(isDark),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              label,
+              style: GoogleFonts.inter(
+                fontSize: 14,
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                color: isSelected
+                    ? Colors.white
+                    : ThemeColors.textSecondary(isDark),
+              ),
+            ),
+          ],
         ),
       ),
     );

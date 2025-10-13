@@ -96,6 +96,8 @@ class ChatService {
         .map((snapshot) {
       final conversations = snapshot.docs
           .map((doc) => ConversationModel.fromFirestore(doc))
+          // Ne garder que les conversations avec au moins un message
+          .where((conv) => conv.lastMessageTime != null)
           .toList();
       // Trier côté client par date du dernier message
       conversations.sort((a, b) {
