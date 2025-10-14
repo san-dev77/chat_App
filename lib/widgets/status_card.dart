@@ -25,6 +25,10 @@ class StatusCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (statuses.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
     final hasUnviewed = statuses.any((s) => !s.hasBeenViewedBy(currentUserId));
     final latestStatus = statuses.first;
 
@@ -94,16 +98,34 @@ class StatusCard extends StatelessWidget {
                   Row(
                     children: [
                       Expanded(
-                        child: Text(
-                          isCurrentUser ? 'Mon statut' : statusUser.fullName,
-                          style: GoogleFonts.poppins(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
-                            color: isDark ? Colors.white : AppColors.slate900,
-                            letterSpacing: -0.3,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                        child: Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                isCurrentUser
+                                    ? 'Mon statut'
+                                    : statusUser.fullName,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w700,
+                                  color: isDark
+                                      ? Colors.white
+                                      : AppColors.slate900,
+                                  letterSpacing: -0.3,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (latestStatus.isImageStatus) ...[
+                              const SizedBox(width: 6),
+                              Icon(
+                                Icons.image,
+                                size: 16,
+                                color: BrandColors.blueRoyal,
+                              ),
+                            ],
+                          ],
                         ),
                       ),
                       const SizedBox(width: 8),

@@ -518,21 +518,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               child: Hero(
                                 tag: 'profile_${user.uid}',
                                 child: Container(
-                                  decoration: BoxDecoration(
+                              decoration: BoxDecoration(
                                     shape: BoxShape.circle,
-                                    border: Border.all(
+                                border: Border.all(
                                       color: Colors.white,
                                       width: 5,
-                                    ),
-                                    boxShadow: [
-                                      BoxShadow(
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
                                         color: Colors.black.withOpacity(0.3),
                                         blurRadius: 25,
                                         spreadRadius: 3,
                                         offset: const Offset(0, 10),
-                                      ),
-                                    ],
                                   ),
+                                ],
+                              ),
                                   child: UserAvatar(
                                     user: user,
                                     size: 190,
@@ -792,13 +792,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   : (isDark
                                       ? Colors.white38
                                       : AppColors.slate400),
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            user.isOnline ? 'En ligne' : 'Hors ligne',
-                            style: GoogleFonts.inter(
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      user.isOnline ? 'En ligne' : 'Hors ligne',
+                      style: GoogleFonts.inter(
                               fontSize: 13,
                               fontWeight: FontWeight.w500,
                               color: user.isOnline
@@ -808,10 +808,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   : (isDark
                                       ? Colors.white60
                                       : AppColors.slate600),
-                            ),
-                          ),
-                        ],
                       ),
+                    ),
+                  ],
+                ),
                     ),
                   ],
                 ),
@@ -1301,13 +1301,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
-                                    user.phoneNumber?.isEmpty ?? true
-                                        ? 'Aucun numéro de téléphone'
+                              Text(
+                                user.phoneNumber?.isEmpty ?? true
+                                    ? 'Aucun numéro de téléphone'
                                         : '${user.countryCode ?? ''} ${user.phoneNumber!}',
-                                    style: GoogleFonts.inter(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w600,
+                                style: GoogleFonts.inter(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
                                       color: user.phoneNumber?.isEmpty ?? true
                                           ? (isDark
                                               ? Colors.white38
@@ -1317,9 +1317,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                               : AppColors.slate800),
                                       fontStyle:
                                           user.phoneNumber?.isEmpty ?? true
-                                              ? FontStyle.italic
-                                              : FontStyle.normal,
-                                    ),
+                                      ? FontStyle.italic
+                                      : FontStyle.normal,
+                                ),
                                   ),
                                 ],
                               ),

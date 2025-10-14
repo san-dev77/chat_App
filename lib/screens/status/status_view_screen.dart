@@ -32,6 +32,7 @@ class _StatusViewScreenState extends State<StatusViewScreen>
   late PageController _pageController;
   late AnimationController _progressController;
   int _currentIndex = 0;
+  bool _isClosing = false;
   final _statusService = StatusService();
   final _firestore = FirebaseFirestore.instance;
 
@@ -50,6 +51,8 @@ class _StatusViewScreenState extends State<StatusViewScreen>
   }
 
   void _markAsViewed() {
+    if (_isClosing) return;
+
     final currentUserId = context.read<AuthProvider>().currentUser?.uid;
     if (currentUserId != null && _currentIndex < widget.statuses.length) {
       _statusService.markStatusAsViewed(
@@ -60,6 +63,8 @@ class _StatusViewScreenState extends State<StatusViewScreen>
   }
 
   void _startProgress() {
+    if (_isClosing) return;
+
     _progressController.reset();
     _progressController.forward();
     _progressController.addStatusListener((status) {
@@ -70,6 +75,8 @@ class _StatusViewScreenState extends State<StatusViewScreen>
   }
 
   void _nextStatus() {
+    if (_isClosing) return;
+
     if (_currentIndex < widget.statuses.length - 1) {
       setState(() => _currentIndex++);
       _pageController.nextPage(
@@ -79,11 +86,14 @@ class _StatusViewScreenState extends State<StatusViewScreen>
       _markAsViewed();
       _startProgress();
     } else {
+      _isClosing = true;
       Navigator.pop(context);
     }
   }
 
   void _previousStatus() {
+    if (_isClosing) return;
+
     if (_currentIndex > 0) {
       setState(() => _currentIndex--);
       _pageController.previousPage(
@@ -131,6 +141,18 @@ class _StatusViewScreenState extends State<StatusViewScreen>
 
   @override
   Widget build(BuildContext context) {
+    if (widget.statuses.isEmpty || _currentIndex >= widget.statuses.length) {
+      return Scaffold(
+        backgroundColor: Colors.black,
+        body: const Center(
+          child: Text(
+            'Aucun statut disponible',
+            style: TextStyle(color: Colors.white),
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       backgroundColor: Colors.black,
       body: GestureDetector(
@@ -161,30 +183,85 @@ class _StatusViewScreenState extends State<StatusViewScreen>
               },
               itemBuilder: (context, index) {
                 final status = widget.statuses[index];
-                final bgColor = _hexToColor(status.backgroundColor);
-                final textColor =
-                    _isLightColor(bgColor) ? Colors.black : Colors.white;
 
-                return Container(
-                  color: bgColor,
-                  child: SafeArea(
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(32),
-                        child: Text(
-                          status.text,
-                          style: GoogleFonts.poppins(
-                            color: textColor,
-                            fontSize: _getFontSize(status.text),
-                            fontWeight: FontWeight.w600,
-                            height: 1.4,
+                if (status.isImageStatus) {
+                  // Statut image
+                  return Container(
+                    color: Colors.black,
+                    child: SafeArea(
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          Image.network(
+                            status.imageUrl!,
+                            fit: BoxFit.contain,
                           ),
-                          textAlign: TextAlign.center,
+                          // Caption si présent
+                          if (status.text.isNotEmpty)
+                            Positioned(
+                              bottom: 80,
+                              left: 0,
+                              right: 0,
+                              child: Container(
+                                padding: const EdgeInsets.all(24),
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.bottomCenter,
+                                    end: Alignment.topCenter,
+                                    colors: [
+                                      Colors.black.withOpacity(0.7),
+                                      Colors.transparent,
+                                    ],
+                                  ),
+                                ),
+                                child: Text(
+                                  status.text,
+                                  style: GoogleFonts.poppins(
+                                    color: Colors.white,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                    shadows: [
+                                      Shadow(
+                                        color: Colors.black.withOpacity(0.5),
+                                        blurRadius: 10,
+                                      ),
+                                    ],
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  );
+                } else {
+                  // Statut texte
+                  final bgColor = _hexToColor(status.backgroundColor);
+                  final textColor =
+                      _isLightColor(bgColor) ? Colors.black : Colors.white;
+
+                  return Container(
+                    color: bgColor,
+                    child: SafeArea(
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(32),
+                          child: Text(
+                            status.text,
+                            style: GoogleFonts.poppins(
+                              color: textColor,
+                              fontSize: _getFontSize(status.text),
+                              fontWeight: FontWeight.w600,
+                              height: 1.4,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                );
+                  );
+                }
               },
             ),
 
@@ -296,21 +373,22 @@ class _StatusViewScreenState extends State<StatusViewScreen>
                                     ],
                                   ),
                                 ),
-                                Text(
-                                  _getTimeAgo(
-                                      widget.statuses[_currentIndex].createdAt),
-                                  style: GoogleFonts.inter(
-                                    fontSize: 13,
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w500,
-                                    shadows: [
-                                      Shadow(
-                                        color: Colors.black.withOpacity(0.5),
-                                        blurRadius: 6,
-                                      ),
-                                    ],
+                                if (_currentIndex < widget.statuses.length)
+                                  Text(
+                                    _getTimeAgo(widget
+                                        .statuses[_currentIndex].createdAt),
+                                    style: GoogleFonts.inter(
+                                      fontSize: 13,
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w500,
+                                      shadows: [
+                                        Shadow(
+                                          color: Colors.black.withOpacity(0.5),
+                                          blurRadius: 6,
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                ),
                               ],
                             ),
                           ),
@@ -337,110 +415,111 @@ class _StatusViewScreenState extends State<StatusViewScreen>
             ),
 
             // Stats et interactions en bas
-            Positioned(
-              bottom: 0,
-              left: 0,
-              right: 0,
-              child: SafeArea(
-                child: Container(
-                  margin: const EdgeInsets.all(16),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.5),
-                    borderRadius: BorderRadius.circular(30),
-                    border: Border.all(
-                      color: Colors.white.withOpacity(0.2),
+            if (_currentIndex < widget.statuses.length)
+              Positioned(
+                bottom: 0,
+                left: 0,
+                right: 0,
+                child: SafeArea(
+                  child: Container(
+                    margin: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
                     ),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: widget.user.uid ==
-                            context.read<AuthProvider>().currentUser?.uid
-                        ? MainAxisAlignment.spaceBetween
-                        : MainAxisAlignment.center,
-                    children: [
-                      // Vues (seulement pour mes statuts)
-                      if (widget.user.uid ==
-                          context.read<AuthProvider>().currentUser?.uid)
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.visibility,
-                              color: Colors.white,
-                              size: 20,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              '${widget.statuses[_currentIndex].viewCount}',
-                              style: GoogleFonts.inter(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 15,
-                              ),
-                            ),
-                          ],
-                        ),
-
-                      // Bouton like
-                      StreamBuilder<DocumentSnapshot>(
-                        stream: _firestore
-                            .collection('statuses')
-                            .doc(widget.statuses[_currentIndex].id)
-                            .snapshots(),
-                        builder: (context, snapshot) {
-                          if (!snapshot.hasData) {
-                            return const SizedBox();
-                          }
-
-                          final status =
-                              StatusModel.fromFirestore(snapshot.data!);
-                          final currentUserId =
-                              context.read<AuthProvider>().currentUser?.uid;
-                          final isLiked = currentUserId != null &&
-                              status.hasBeenLikedBy(currentUserId);
-
-                          return GestureDetector(
-                            onTap: () {
-                              if (currentUserId != null) {
-                                _statusService.toggleLike(
-                                    status.id, currentUserId);
-                              }
-                            },
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  isLiked
-                                      ? Icons.favorite
-                                      : Icons.favorite_border,
-                                  color: isLiked
-                                      ? BrandColors.blueElectric
-                                      : Colors.white,
-                                  size: 26,
-                                ),
-                                if (status.likeCount > 0) ...[
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    '${status.likeCount}',
-                                    style: GoogleFonts.inter(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 16,
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          );
-                        },
+                    decoration: BoxDecoration(
+                      color: Colors.black.withOpacity(0.5),
+                      borderRadius: BorderRadius.circular(30),
+                      border: Border.all(
+                        color: Colors.white.withOpacity(0.2),
                       ),
-                    ],
+                    ),
+                    child: Row(
+                      mainAxisAlignment: widget.user.uid ==
+                              context.read<AuthProvider>().currentUser?.uid
+                          ? MainAxisAlignment.spaceBetween
+                          : MainAxisAlignment.center,
+                      children: [
+                        // Vues (seulement pour mes statuts)
+                        if (widget.user.uid ==
+                            context.read<AuthProvider>().currentUser?.uid)
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.visibility,
+                                color: Colors.white,
+                                size: 20,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                '${widget.statuses[_currentIndex].viewCount}',
+                                style: GoogleFonts.inter(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 15,
+                                ),
+                              ),
+                            ],
+                          ),
+
+                        // Bouton like
+                        StreamBuilder<DocumentSnapshot>(
+                          stream: _firestore
+                              .collection('statuses')
+                              .doc(widget.statuses[_currentIndex].id)
+                              .snapshots(),
+                          builder: (context, snapshot) {
+                            if (!snapshot.hasData) {
+                              return const SizedBox();
+                            }
+
+                            final status =
+                                StatusModel.fromFirestore(snapshot.data!);
+                            final currentUserId =
+                                context.read<AuthProvider>().currentUser?.uid;
+                            final isLiked = currentUserId != null &&
+                                status.hasBeenLikedBy(currentUserId);
+
+                            return GestureDetector(
+                              onTap: () {
+                                if (currentUserId != null) {
+                                  _statusService.toggleLike(
+                                      status.id, currentUserId);
+                                }
+                              },
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    isLiked
+                                        ? Icons.favorite
+                                        : Icons.favorite_border,
+                                    color: isLiked
+                                        ? BrandColors.blueElectric
+                                        : Colors.white,
+                                    size: 26,
+                                  ),
+                                  if (status.likeCount > 0) ...[
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      '${status.likeCount}',
+                                      style: GoogleFonts.inter(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 16,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
           ],
         ),
       ),

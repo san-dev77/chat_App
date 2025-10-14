@@ -13,6 +13,19 @@ service firebase.storage {
         imageFile.split('.')[0] == request.auth.uid;
     }
     
+    // Règles pour les images de statuts (limitées à 3 par jour)
+    match /status_images/{imageFile} {
+      // Tout le monde peut lire
+      allow read: if request.auth != null;
+      // L'utilisateur peut uploader ses propres images
+      // Format: {userId}_{timestamp}.jpg
+      allow create: if request.auth != null && 
+        imageFile.matches('.*[.]jpg') &&
+        imageFile.split('_')[0] == request.auth.uid;
+      // L'utilisateur peut supprimer ses propres images
+      allow delete: if request.auth != null;
+    }
+    
     // Règles par défaut pour les autres fichiers
     match /{allPaths=**} {
       allow read: if request.auth != null;

@@ -1,10 +1,31 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import '../models/status_model.dart';
 
 class StatusService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
-  // Créer un statut
+  // Vérifier le nombre d'images postées aujourd'hui (côté client pour éviter index)
+  Future<int> getImageStatusCountToday(String userId) async {
+    final today = DateTime.now();
+    final startOfDay = DateTime(today.year, today.month, today.day);
+
+    final snapshot = await _firestore
+        .collection('statuses')
+        .where('userId', isEqualTo: userId)
+        .get();
+
+    // Filtrer côté client
+    final imageStatusesToday = snapshot.docs
+        .map((doc) => StatusModel.fromFirestore(doc))
+        .where((status) =>
+            status.type == 'image' && status.createdAt.isAfter(startOfDay))
+        .length;
+
+    return imageStatusesToday;
+  }
+
+  // Créer un statut texte
   Future<void> createStatus({
     required String userId,
     required String text,
@@ -16,6 +37,7 @@ class StatusService {
       userId: userId,
       text: text,
       backgroundColor: backgroundColor,
+      type: 'text',
       createdAt: now,
       expiresAt: now.add(const Duration(hours: 24)),
       viewedBy: [],
@@ -23,6 +45,36 @@ class StatusService {
     );
 
     await _firestore.collection('statuses').add(status.toFirestore());
+  }
+
+  // Créer un statut image (limité à 3 par jour)
+  Future<String?> createImageStatus({
+    required String userId,
+    required String imageUrl,
+    String? caption,
+  }) async {
+    // Vérifier la limite
+    final imageCount = await getImageStatusCountToday(userId);
+    if (imageCount >= 3) {
+      return 'Vous avez atteint la limite de 3 images par jour';
+    }
+
+    final now = DateTime.now();
+    final status = StatusModel(
+      id: '',
+      userId: userId,
+      text: caption ?? '',
+      backgroundColor: '#000000',
+      imageUrl: imageUrl,
+      type: 'image',
+      createdAt: now,
+      expiresAt: now.add(const Duration(hours: 24)),
+      viewedBy: [],
+      likedBy: [],
+    );
+
+    await _firestore.collection('statuses').add(status.toFirestore());
+    return null; // Succès
   }
 
   // Récupérer les statuts des personnes avec qui on discute
@@ -117,8 +169,23 @@ class StatusService {
     }
   }
 
-  // Supprimer un statut
+  // Supprimer un statut (et son image si existe)
   Future<void> deleteStatus(String statusId) async {
+    final doc = await _firestore.collection('statuses').doc(statusId).get();
+    if (doc.exists) {
+      final status = StatusModel.fromFirestore(doc);
+
+      // Supprimer l'image si c'est un statut image
+      if (status.isImageStatus) {
+        try {
+          final ref = FirebaseStorage.instance.refFromURL(status.imageUrl!);
+          await ref.delete();
+        } catch (e) {
+          print('Image déjà supprimée ou erreur: $e');
+        }
+      }
+    }
+
     await _firestore.collection('statuses').doc(statusId).delete();
   }
 
@@ -131,6 +198,18 @@ class StatusService {
 
     final batch = _firestore.batch();
     for (var doc in expiredStatuses.docs) {
+      final status = StatusModel.fromFirestore(doc);
+
+      // Supprimer l'image si c'est un statut image
+      if (status.isImageStatus) {
+        try {
+          final ref = FirebaseStorage.instance.refFromURL(status.imageUrl!);
+          await ref.delete();
+        } catch (e) {
+          print('Image déjà supprimée: $e');
+        }
+      }
+
       batch.delete(doc.reference);
     }
     await batch.commit();

@@ -1,10 +1,15 @@
+import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../services/status_service.dart';
 import '../../utils/constants.dart';
+import '../../widgets/image_crop_screen.dart';
 
 class CreateStatusScreen extends StatefulWidget {
   const CreateStatusScreen({super.key});
@@ -18,6 +23,9 @@ class _CreateStatusScreenState extends State<CreateStatusScreen> {
   final _statusService = StatusService();
   String _selectedColor = '#334155';
   bool _isPosting = false;
+  String _statusType = 'text'; // 'text' ou 'image'
+  Uint8List? _selectedImageData;
+  int _imageCountToday = 0;
 
   final List<Map<String, dynamic>> _backgroundColors = [
     {'color': '#334155', 'name': 'Slate'},
@@ -35,9 +43,59 @@ class _CreateStatusScreenState extends State<CreateStatusScreen> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _loadImageCount();
+  }
+
+  Future<void> _loadImageCount() async {
+    final currentUser = context.read<AuthProvider>().currentUser;
+    if (currentUser != null) {
+      final count =
+          await _statusService.getImageStatusCountToday(currentUser.uid);
+      setState(() => _imageCountToday = count);
+    }
+  }
+
+  @override
   void dispose() {
     _textController.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickImage() async {
+    if (_imageCountToday >= 3) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Limite atteinte : 3 images par jour maximum',
+            style: GoogleFonts.inter(color: Colors.white),
+          ),
+          backgroundColor: Colors.orange.shade700,
+        ),
+      );
+      return;
+    }
+
+    final picker = ImagePicker();
+    final pickedFile = await picker.pickImage(source: ImageSource.gallery);
+
+    if (pickedFile != null && mounted) {
+      final croppedData = await Navigator.push<Uint8List>(
+        context,
+        MaterialPageRoute(
+          builder: (context) =>
+              ImageCropScreen(imageFile: File(pickedFile.path)),
+        ),
+      );
+
+      if (croppedData != null) {
+        setState(() {
+          _selectedImageData = croppedData;
+          _statusType = 'image';
+        });
+      }
+    }
   }
 
   Color _hexToColor(String hex) {
@@ -62,19 +120,55 @@ class _CreateStatusScreenState extends State<CreateStatusScreen> {
   }
 
   Future<void> _postStatus() async {
-    if (_textController.text.trim().isEmpty) return;
-
     final currentUser = context.read<AuthProvider>().currentUser;
     if (currentUser == null) return;
+
+    // Vérifier qu'il y a du contenu
+    if (_statusType == 'text' && _textController.text.trim().isEmpty) return;
+    if (_statusType == 'image' && _selectedImageData == null) return;
 
     setState(() => _isPosting = true);
 
     try {
-      await _statusService.createStatus(
-        userId: currentUser.uid,
-        text: _textController.text.trim(),
-        backgroundColor: _selectedColor,
-      );
+      if (_statusType == 'image') {
+        // Upload de l'image
+        final timestamp = DateTime.now().millisecondsSinceEpoch;
+        final ref = FirebaseStorage.instance
+            .ref()
+            .child('status_images')
+            .child('${currentUser.uid}_$timestamp.jpg');
+
+        await ref.putData(_selectedImageData!);
+        final imageUrl = await ref.getDownloadURL();
+
+        // Créer le statut image
+        final error = await _statusService.createImageStatus(
+          userId: currentUser.uid,
+          imageUrl: imageUrl,
+          caption: _textController.text.trim().isEmpty
+              ? null
+              : _textController.text.trim(),
+        );
+
+        if (error != null && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content:
+                  Text(error, style: GoogleFonts.inter(color: Colors.white)),
+              backgroundColor: Colors.orange.shade700,
+            ),
+          );
+          setState(() => _isPosting = false);
+          return;
+        }
+      } else {
+        // Créer le statut texte
+        await _statusService.createStatus(
+          userId: currentUser.uid,
+          text: _textController.text.trim(),
+          backgroundColor: _selectedColor,
+        );
+      }
 
       if (mounted) {
         Navigator.pop(context);
@@ -120,7 +214,44 @@ class _CreateStatusScreenState extends State<CreateStatusScreen> {
           ),
         ),
         actions: [
-          if (_textController.text.trim().isNotEmpty)
+          // Compteur d'images
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: _imageCountToday >= 3
+                    ? Colors.red.shade50
+                    : BrandColors.blueElectric.withOpacity(0.15),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.image,
+                    size: 16,
+                    color: _imageCountToday >= 3
+                        ? Colors.red.shade700
+                        : BrandColors.blueElectric,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    '${3 - _imageCountToday}/3',
+                    style: GoogleFonts.inter(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: _imageCountToday >= 3
+                          ? Colors.red.shade700
+                          : BrandColors.blueElectric,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (_textController.text.trim().isNotEmpty ||
+              _selectedImageData != null)
             Padding(
               padding: const EdgeInsets.only(right: 8),
               child: TextButton(
@@ -160,62 +291,141 @@ class _CreateStatusScreenState extends State<CreateStatusScreen> {
                   ),
                 ],
               ),
-              child: Stack(
-                children: [
-                  // Texte du statut
-                  Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(32),
-                      child: TextField(
-                        controller: _textController,
-                        maxLines: null,
-                        textAlign: TextAlign.center,
-                        maxLength: 300,
-                        style: GoogleFonts.poppins(
-                          color: textColor,
-                          fontSize: _getFontSize(),
-                          fontWeight: FontWeight.w600,
-                          height: 1.4,
-                        ),
-                        decoration: InputDecoration(
-                          hintText: 'Tapez votre statut...',
-                          hintStyle: GoogleFonts.poppins(
-                            color: textColor.withOpacity(0.5),
-                            fontSize: _getFontSize(),
-                            fontWeight: FontWeight.w600,
+              child: _statusType == 'image' && _selectedImageData != null
+                  ? Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(20),
+                          child: Image.memory(
+                            _selectedImageData!,
+                            fit: BoxFit.cover,
                           ),
-                          border: InputBorder.none,
-                          counterText: '',
                         ),
-                        onChanged: (_) => setState(() {}),
-                      ),
-                    ),
-                  ),
-                  // Compteur de caractères
-                  Positioned(
-                    bottom: 16,
-                    right: 16,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: textColor.withOpacity(0.2),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        '${_textController.text.length}/300',
-                        style: GoogleFonts.inter(
-                          color: textColor.withOpacity(0.8),
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
+                        // Zone de texte pour caption
+                        Positioned(
+                          bottom: 0,
+                          left: 0,
+                          right: 0,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.bottomCenter,
+                                end: Alignment.topCenter,
+                                colors: [
+                                  Colors.black.withOpacity(0.7),
+                                  Colors.transparent,
+                                ],
+                              ),
+                            ),
+                            padding: const EdgeInsets.all(24),
+                            child: TextField(
+                              controller: _textController,
+                              maxLines: 3,
+                              maxLength: 100,
+                              textAlign: TextAlign.center,
+                              style: GoogleFonts.poppins(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              decoration: InputDecoration(
+                                hintText: 'Ajouter une légende (optionnel)...',
+                                hintStyle: GoogleFonts.poppins(
+                                  color: Colors.white70,
+                                  fontSize: 16,
+                                ),
+                                border: InputBorder.none,
+                                counterStyle:
+                                    const TextStyle(color: Colors.white70),
+                              ),
+                              onChanged: (_) => setState(() {}),
+                            ),
+                          ),
                         ),
-                      ),
+                        // Bouton supprimer
+                        Positioned(
+                          top: 12,
+                          right: 12,
+                          child: GestureDetector(
+                            onTap: () {
+                              setState(() {
+                                _selectedImageData = null;
+                                _statusType = 'text';
+                              });
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withOpacity(0.5),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.close,
+                                color: Colors.white,
+                                size: 22,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  : Stack(
+                      children: [
+                        // Texte du statut
+                        Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(32),
+                            child: TextField(
+                              controller: _textController,
+                              maxLines: null,
+                              textAlign: TextAlign.center,
+                              maxLength: 300,
+                              style: GoogleFonts.poppins(
+                                color: textColor,
+                                fontSize: _getFontSize(),
+                                fontWeight: FontWeight.w600,
+                                height: 1.4,
+                              ),
+                              decoration: InputDecoration(
+                                hintText: 'Tapez votre statut...',
+                                hintStyle: GoogleFonts.poppins(
+                                  color: textColor.withOpacity(0.5),
+                                  fontSize: _getFontSize(),
+                                  fontWeight: FontWeight.w600,
+                                ),
+                                border: InputBorder.none,
+                                counterText: '',
+                              ),
+                              onChanged: (_) => setState(() {}),
+                            ),
+                          ),
+                        ),
+                        // Compteur de caractères
+                        Positioned(
+                          bottom: 16,
+                          right: 16,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: textColor.withOpacity(0.2),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              '${_textController.text.length}/300',
+                              style: GoogleFonts.inter(
+                                color: textColor.withOpacity(0.8),
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
-              ),
             ),
           ),
 
@@ -232,6 +442,44 @@ class _CreateStatusScreenState extends State<CreateStatusScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
+                // Bouton ajouter image
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _imageCountToday >= 3 ? null : _pickImage,
+                        icon: Icon(
+                          Icons.add_photo_alternate,
+                          color: _imageCountToday >= 3
+                              ? AppColors.slate400
+                              : BrandColors.blueElectric,
+                        ),
+                        label: Text(
+                          'Ajouter une image',
+                          style: GoogleFonts.inter(
+                            color: _imageCountToday >= 3
+                                ? AppColors.slate400
+                                : BrandColors.blueElectric,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          side: BorderSide(
+                            color: _imageCountToday >= 3
+                                ? AppColors.slate300
+                                : BrandColors.blueElectric,
+                            width: 1.5,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
                 Text(
                   'Couleur de fond',
                   style: GoogleFonts.poppins(

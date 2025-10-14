@@ -5,6 +5,8 @@ class StatusModel {
   final String userId;
   final String text;
   final String backgroundColor;
+  final String? imageUrl; // URL de l'image si c'est un statut image
+  final String type; // 'text' ou 'image'
   final DateTime createdAt;
   final DateTime expiresAt;
   final List<String> viewedBy;
@@ -15,6 +17,8 @@ class StatusModel {
     required this.userId,
     required this.text,
     required this.backgroundColor,
+    this.imageUrl,
+    this.type = 'text',
     required this.createdAt,
     required this.expiresAt,
     this.viewedBy = const [],
@@ -28,7 +32,9 @@ class StatusModel {
       userId: data['userId'] ?? '',
       text: data['text'] ?? '',
       backgroundColor: data['backgroundColor'] ?? '#334155',
-      createdAt: data['createdAt'] != null
+      imageUrl: data['imageUrl'],
+      type: data['type'] ?? 'text',
+      createdAt: data['createdAt'] != null 
           ? (data['createdAt'] as Timestamp).toDate()
           : DateTime.now(),
       expiresAt: data['expiresAt'] != null
@@ -44,12 +50,16 @@ class StatusModel {
       'userId': userId,
       'text': text,
       'backgroundColor': backgroundColor,
+      'imageUrl': imageUrl,
+      'type': type,
       'createdAt': Timestamp.fromDate(createdAt),
       'expiresAt': Timestamp.fromDate(expiresAt),
       'viewedBy': viewedBy,
       'likedBy': likedBy,
     };
   }
+
+  bool get isImageStatus => type == 'image' && imageUrl != null;
 
   bool get isExpired => DateTime.now().isAfter(expiresAt);
 
