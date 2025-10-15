@@ -53,14 +53,25 @@ dependencies:
   intl_phone_field: ^3.2.0
   image_picker: ^1.1.2
   crop_your_image: ^1.1.0
+  cached_network_image: ^3.4.1
 
   # Voice
   flutter_tts: ^4.0.2
   speech_to_text: ^7.0.0
   permission_handler: ^11.3.1
+  audio_waveforms: ^1.0.5
+  path_provider: ^2.1.4
+  audioplayers: ^6.1.0
 
   # Contacts
   flutter_contacts: ^1.1.9
+
+  # Share
+  share_plus: ^10.1.2
+  url_launcher: ^6.3.1
+
+  # Connectivity
+  connectivity_plus: ^6.0.5
 
 dev_dependencies:
   flutter_launcher_icons: ^0.13.1

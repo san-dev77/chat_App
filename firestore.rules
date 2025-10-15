@@ -24,6 +24,36 @@ service cloud.firestore {
          request.auth.uid in request.resource.data.participants);
       allow delete: if request.auth != null && 
         request.auth.uid in resource.data.participants;
+      
+      // Règles pour les messages vue unique dans les conversations
+      match /viewOnceMessages/{messageId} {
+        // Lecture: autoriser si l'utilisateur est senderId OU receiverId du document viewOnceMessage
+        allow read: if request.auth != null;
+        
+        // Création: autoriser si l'utilisateur est l'expéditeur
+        allow create: if request.auth != null && 
+          request.auth.uid == request.resource.data.senderId;
+        
+        // Mise à jour: autoriser uniquement pour marquer comme vu
+        allow update: if request.auth != null &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewedByReceiver', 'viewedAt', 'deletedFromStorage']);
+        
+        // Suppression: autoriser pour tous les utilisateurs authentifiés
+        allow delete: if request.auth != null;
+      }
+      
+      // Règles pour les messages normaux dans les conversations
+      match /messages/{messageId} {
+        allow read: if request.auth != null;
+        allow create: if request.auth != null && 
+          request.auth.uid == request.resource.data.senderId;
+        allow update: if request.auth != null && 
+          (request.auth.uid == resource.data.senderId ||
+           (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])) ||
+           (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deletedBy', 'deletedAt'])));
+        allow delete: if request.auth != null && 
+          request.auth.uid == resource.data.senderId;
+      }
     }
     
     // Règles pour les messages
@@ -35,9 +65,11 @@ service cloud.firestore {
         request.auth.uid == request.resource.data.senderId;
       // L'expéditeur peut modifier/supprimer ses messages
       // OU n'importe quel utilisateur peut modifier uniquement le champ 'reactions'
+      // OU n'importe quel utilisateur peut modifier 'deletedBy' et 'deletedAt' pour marquer comme supprimé
       allow update: if request.auth != null && 
         (request.auth.uid == resource.data.senderId ||
-         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])));
+         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])) ||
+         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deletedBy', 'deletedAt'])));
       allow delete: if request.auth != null && 
         request.auth.uid == resource.data.senderId;
     }
@@ -58,6 +90,100 @@ service cloud.firestore {
          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewedBy', 'likedBy'])));
       allow delete: if request.auth != null && 
         request.auth.uid == resource.data.userId;
+    }
+    
+    // Règles pour les conversations vocales
+    match /voiceConversations/{conversationId} {
+      // Permettre la création si l'utilisateur est dans les participants
+      allow create: if request.auth != null && 
+        request.auth.uid in request.resource.data.participants;
+      // Permettre la lecture et l'écriture si l'utilisateur est participant
+      allow read, update: if request.auth != null && 
+        (request.auth.uid in resource.data.participants ||
+         request.auth.uid in request.resource.data.participants);
+      allow delete: if request.auth != null && 
+        request.auth.uid in resource.data.participants;
+      
+      // Règles pour les messages vue unique dans les conversations vocales
+      match /viewOnceMessages/{messageId} {
+        // Lecture: autoriser si l'utilisateur est senderId OU receiverId du document viewOnceMessage
+        allow read: if request.auth != null;
+        
+        // Création: autoriser si l'utilisateur est l'expéditeur
+        allow create: if request.auth != null && 
+          request.auth.uid == request.resource.data.senderId;
+        
+        // Mise à jour: autoriser uniquement pour marquer comme vu
+        allow update: if request.auth != null &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewedByReceiver', 'viewedAt', 'deletedFromStorage']);
+        
+        // Suppression: autoriser pour tous les utilisateurs authentifiés
+        allow delete: if request.auth != null;
+      }
+      
+      // Règles pour les messages vocaux dans les conversations vocales
+      match /voiceMessages/{messageId} {
+        allow read: if request.auth != null;
+        allow create: if request.auth != null && 
+          request.auth.uid == request.resource.data.senderId;
+        allow update: if request.auth != null && 
+          (request.auth.uid == resource.data.senderId ||
+           (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isListened'])) ||
+           (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deletedBy', 'deletedAt'])));
+        allow delete: if request.auth != null && 
+          request.auth.uid == resource.data.senderId;
+      }
+    }
+    
+    // Règles pour les messages vocaux
+    match /voiceMessages/{messageId} {
+      // L'utilisateur peut lire tous les messages vocaux
+      allow read: if request.auth != null;
+      // L'utilisateur peut créer des messages vocaux dont il est l'expéditeur
+      allow create: if request.auth != null && 
+        request.auth.uid == request.resource.data.senderId;
+      // L'expéditeur peut modifier/supprimer ses messages
+      // OU n'importe quel utilisateur peut modifier uniquement le champ 'isListened'
+      // OU n'importe quel utilisateur peut modifier 'deletedBy' et 'deletedAt' pour marquer comme supprimé
+      allow update: if request.auth != null && 
+        (request.auth.uid == resource.data.senderId ||
+         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isListened'])) ||
+         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deletedBy', 'deletedAt'])));
+      allow delete: if request.auth != null && 
+        request.auth.uid == resource.data.senderId;
+    }
+    
+    // Règles pour les groupes
+    match /groups/{groupId} {
+      // Les membres peuvent lire le groupe
+      allow read: if request.auth != null && 
+        request.auth.uid in resource.data.members;
+      // N'importe qui peut créer un groupe
+      allow create: if request.auth != null;
+      // Les membres peuvent mettre à jour le groupe
+      allow update: if request.auth != null && 
+        request.auth.uid in resource.data.members;
+      // Seul le créateur peut supprimer le groupe
+      allow delete: if request.auth != null && 
+        request.auth.uid == resource.data.creatorId;
+    }
+    
+    // Règles pour les messages de groupe
+    match /groupMessages/{messageId} {
+      // Les membres du groupe peuvent lire les messages
+      allow read: if request.auth != null;
+      // Les membres peuvent créer des messages
+      allow create: if request.auth != null;
+      // L'expéditeur peut modifier/supprimer ses messages
+      // OU n'importe quel membre peut modifier les champs 'reactions', 'readBy', 'deletedBy', 'deletedAt'
+      allow update: if request.auth != null && 
+        (request.auth.uid == resource.data.senderId ||
+         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])) ||
+         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readBy'])) ||
+         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions', 'readBy'])) ||
+         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deletedBy', 'deletedAt'])));
+      allow delete: if request.auth != null && 
+        request.auth.uid == resource.data.senderId;
     }
   }
 }

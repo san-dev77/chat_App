@@ -6,6 +6,7 @@ class ConversationModel {
   final String? lastMessage;
   final DateTime? lastMessageTime;
   final String? lastMessageSenderId;
+  final String? lastMessageId;
   final Map<String, int> unreadCount;
 
   ConversationModel({
@@ -14,6 +15,7 @@ class ConversationModel {
     this.lastMessage,
     this.lastMessageTime,
     this.lastMessageSenderId,
+    this.lastMessageId,
     Map<String, int>? unreadCount,
   }) : unreadCount = unreadCount ?? {};
 
@@ -27,6 +29,7 @@ class ConversationModel {
           ? (data['lastMessageTime'] as Timestamp).toDate()
           : null,
       lastMessageSenderId: data['lastMessageSenderId'],
+      lastMessageId: data['lastMessageId'],
       unreadCount: Map<String, int>.from(data['unreadCount'] ?? {}),
     );
   }
@@ -38,6 +41,7 @@ class ConversationModel {
       'lastMessageTime':
           lastMessageTime != null ? Timestamp.fromDate(lastMessageTime!) : null,
       'lastMessageSenderId': lastMessageSenderId,
+      'lastMessageId': lastMessageId,
       'unreadCount': unreadCount,
     };
   }

@@ -12,6 +12,7 @@ class StatusCard extends StatelessWidget {
   final bool isCurrentUser;
   final String currentUserId;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
 
   const StatusCard({
     super.key,
@@ -21,6 +22,7 @@ class StatusCard extends StatelessWidget {
     required this.isCurrentUser,
     required this.currentUserId,
     required this.onTap,
+    this.onLongPress,
   });
 
   @override
@@ -34,6 +36,7 @@ class StatusCard extends StatelessWidget {
 
     return GestureDetector(
       onTap: onTap,
+      onLongPress: onLongPress,
       child: Container(
         margin: const EdgeInsets.only(bottom: 14),
         padding: const EdgeInsets.all(18),

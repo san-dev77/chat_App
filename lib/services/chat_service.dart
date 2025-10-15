@@ -37,8 +37,9 @@ class ChatService {
     required String conversationId,
     required String senderId,
     required String text,
-    String type = 'text',
-    int? duration,
+    String? replyToId,
+    String? replyToText,
+    String? replyToSenderId,
   }) async {
     final message = MessageModel(
       id: '',
@@ -47,12 +48,16 @@ class ChatService {
       text: text,
       timestamp: DateTime.now(),
       isRead: false,
-      type: type,
-      duration: duration,
+      type: 'text',
+      duration: null,
+      replyToId: replyToId,
+      replyToText: replyToText,
+      replyToSenderId: replyToSenderId,
     );
 
-    // Ajouter le message
-    await _firestore.collection('messages').add(message.toFirestore());
+    // Ajouter le message et récupérer son ID
+    final messageRef =
+        await _firestore.collection('messages').add(message.toFirestore());
 
     // Mettre à jour la conversation
     final convDoc =
@@ -68,6 +73,7 @@ class ChatService {
       'lastMessage': text,
       'lastMessageTime': FieldValue.serverTimestamp(),
       'lastMessageSenderId': senderId,
+      'lastMessageId': messageRef.id,
       'unreadCount': updatedUnreadCount,
     });
   }
@@ -77,7 +83,7 @@ class ChatService {
     return _firestore
         .collection('messages')
         .where('conversationId', isEqualTo: conversationId)
-        .snapshots()
+        .snapshots() // Pas de metadata changes ici pour éviter les rechargements
         .map((snapshot) {
       final messages =
           snapshot.docs.map((doc) => MessageModel.fromFirestore(doc)).toList();
@@ -85,6 +91,15 @@ class ChatService {
       messages.sort((a, b) => b.timestamp.compareTo(a.timestamp));
       return messages;
     });
+  }
+
+  // Vérifier si un message a des écritures en attente (offline)
+  Stream<bool> isMessagePending(String messageId) {
+    return _firestore
+        .collection('messages')
+        .doc(messageId)
+        .snapshots(includeMetadataChanges: true)
+        .map((snapshot) => snapshot.metadata.hasPendingWrites);
   }
 
   // Récupérer les conversations d'un utilisateur
@@ -136,6 +151,61 @@ class ChatService {
       await batch.commit();
     } catch (e) {
       print('Erreur markAsRead: $e');
+    }
+  }
+
+  // Supprimer des messages (marquer comme supprimés)
+  Future<void> deleteMessages({
+    required List<String> messageIds,
+    required String userId,
+  }) async {
+    final batch = _firestore.batch();
+    final now = Timestamp.now();
+
+    for (final messageId in messageIds) {
+      final messageRef = _firestore.collection('messages').doc(messageId);
+      batch.update(messageRef, {
+        'deletedBy': userId,
+        'deletedAt': now,
+      });
+    }
+
+    await batch.commit();
+
+    // Mettre à jour le lastMessage de la conversation si nécessaire
+    for (final messageId in messageIds) {
+      final messageDoc =
+          await _firestore.collection('messages').doc(messageId).get();
+      if (messageDoc.exists) {
+        final message = MessageModel.fromFirestore(messageDoc);
+        final convDoc = await _firestore
+            .collection('conversations')
+            .doc(message.conversationId)
+            .get();
+
+        if (convDoc.exists) {
+          // Vérifier si c'est le dernier message
+          final allMessages = await _firestore
+              .collection('messages')
+              .where('conversationId', isEqualTo: message.conversationId)
+              .get();
+
+          final messages = allMessages.docs
+              .map((doc) => MessageModel.fromFirestore(doc))
+              .toList();
+          messages.sort((a, b) => b.timestamp.compareTo(a.timestamp));
+
+          if (messages.isNotEmpty && messages.first.id == messageId) {
+            // C'est le dernier message, mettre à jour la conversation
+            await _firestore
+                .collection('conversations')
+                .doc(message.conversationId)
+                .update({
+              'lastMessage': 'Ce message a été supprimé',
+            });
+          }
+        }
+      }
     }
   }
 

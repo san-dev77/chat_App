@@ -8,12 +8,16 @@ import '../../models/user_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../services/chat_service.dart';
+import '../../services/voice_conversation_service.dart';
 import '../../utils/constants.dart';
 import '../../widgets/user_avatar.dart';
 import '../chat/chat_screen.dart';
+import '../voice/voice_conversation_screen.dart';
 
 class UsersListScreen extends StatefulWidget {
-  const UsersListScreen({super.key});
+  final bool isVoiceChat;
+
+  const UsersListScreen({super.key, this.isVoiceChat = false});
 
   @override
   State<UsersListScreen> createState() => _UsersListScreenState();
@@ -22,6 +26,7 @@ class UsersListScreen extends StatefulWidget {
 class _UsersListScreenState extends State<UsersListScreen> {
   final _searchController = TextEditingController();
   final _chatService = ChatService();
+  final _voiceService = VoiceConversationService();
   String _searchQuery = '';
   bool _isLoading = false;
   bool _showAllUsers = false;
@@ -144,14 +149,26 @@ class _UsersListScreenState extends State<UsersListScreen> {
         title: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(8),
+              width: 36,
+              height: 36,
               decoration: BoxDecoration(
-                color: BrandColors.bluePrimary,
-                borderRadius: BorderRadius.circular(12),
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(10),
+                boxShadow: [
+                  BoxShadow(
+                    color: BrandColors.blueElectric.withOpacity(0.3),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
               ),
-              child: const Text(
-                '💬',
-                style: TextStyle(fontSize: 20),
+              padding: const EdgeInsets.all(4),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(7),
+                child: Image.asset(
+                  'assets/logo.png',
+                  fit: BoxFit.cover,
+                ),
               ),
             ),
             const SizedBox(width: 12),
@@ -159,7 +176,7 @@ class _UsersListScreenState extends State<UsersListScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'ChatApp',
+                  widget.isVoiceChat ? 'VoiceChat' : 'ChatApp',
                   style: GoogleFonts.poppins(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
@@ -167,7 +184,9 @@ class _UsersListScreenState extends State<UsersListScreen> {
                   ),
                 ),
                 Text(
-                  _showAllUsers ? 'Découvrir' : 'Mes contacts',
+                  widget.isVoiceChat
+                      ? (_showAllUsers ? 'Nouveau vocal' : 'Contacts vocaux')
+                      : (_showAllUsers ? 'Découvrir' : 'Mes contacts'),
                   style: GoogleFonts.inter(
                     fontSize: 11,
                     color: ThemeColors.textSecondary(isDark),
@@ -195,6 +214,7 @@ class _UsersListScreenState extends State<UsersListScreen> {
                   controller: _searchController,
                   onChanged: (value) =>
                       setState(() => _searchQuery = value.toLowerCase()),
+                  cursorColor: BrandColors.blueElectric,
                   style: GoogleFonts.inter(
                     color: isDark ? Colors.white : AppColors.slate900,
                     fontSize: 15,
@@ -495,22 +515,44 @@ class _UsersListScreenState extends State<UsersListScreen> {
     setState(() => _isLoading = true);
 
     try {
-      final conversationId = await _chatService.getOrCreateConversation(
-        currentUser.uid,
-        otherUser.uid,
-      );
-
-      if (mounted) {
-        setState(() => _isLoading = false);
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => ChatScreen(
-              conversationId: conversationId,
-              otherUser: otherUser,
-            ),
-          ),
+      if (widget.isVoiceChat) {
+        // Créer ou récupérer une conversation vocale
+        final conversationId = await _voiceService.getOrCreateVoiceConversation(
+          user1Id: currentUser.uid,
+          user2Id: otherUser.uid,
         );
+
+        if (mounted) {
+          setState(() => _isLoading = false);
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => VoiceConversationScreen(
+                conversationId: conversationId,
+                otherUser: otherUser,
+              ),
+            ),
+          );
+        }
+      } else {
+        // Créer ou récupérer une conversation texte
+        final conversationId = await _chatService.getOrCreateConversation(
+          currentUser.uid,
+          otherUser.uid,
+        );
+
+        if (mounted) {
+          setState(() => _isLoading = false);
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => ChatScreen(
+                conversationId: conversationId,
+                otherUser: otherUser,
+              ),
+            ),
+          );
+        }
       }
     } catch (e) {
       if (mounted) {

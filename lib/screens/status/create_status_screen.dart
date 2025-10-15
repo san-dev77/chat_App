@@ -324,6 +324,7 @@ class _CreateStatusScreenState extends State<CreateStatusScreen> {
                               maxLines: 3,
                               maxLength: 100,
                               textAlign: TextAlign.center,
+                              cursorColor: Colors.white,
                               style: GoogleFonts.poppins(
                                 color: Colors.white,
                                 fontSize: 16,
@@ -381,6 +382,7 @@ class _CreateStatusScreenState extends State<CreateStatusScreen> {
                               maxLines: null,
                               textAlign: TextAlign.center,
                               maxLength: 300,
+                              cursorColor: textColor,
                               style: GoogleFonts.poppins(
                                 color: textColor,
                                 fontSize: _getFontSize(),

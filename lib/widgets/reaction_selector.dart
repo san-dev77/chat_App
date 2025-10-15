@@ -60,30 +60,20 @@ class _ReactionSelectorState extends State<ReactionSelector>
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 30),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: isDark
-                  ? [
-                      DarkColors.surface,
-                      DarkColors.surfaceLight,
-                    ]
-                  : [
-                      Colors.white,
-                      AppColors.slate50,
-                    ],
-            ),
-            borderRadius: BorderRadius.circular(20),
+            color: isDark ? DarkColors.surface : Colors.white,
+            borderRadius: BorderRadius.circular(24),
             border: Border.all(
-              color:
-                  isDark ? Colors.white.withOpacity(0.15) : AppColors.slate300,
+              color: BrandColors.blueElectric.withOpacity(0.3),
               width: 2,
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(isDark ? 0.5 : 0.15),
-                blurRadius: 20,
-                offset: const Offset(0, 8),
+                color: Colors.black.withOpacity(isDark ? 0.6 : 0.2),
+                blurRadius: 30,
+                spreadRadius: 2,
+                offset: const Offset(0, 10),
               ),
             ],
           ),
@@ -128,7 +118,7 @@ class _ReactionSelectorState extends State<ReactionSelector>
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0.0, end: 1.0),
       duration: Duration(milliseconds: 150 + (index * 40)),
-      curve: Curves.easeOut,
+      curve: Curves.elasticOut,
       builder: (context, value, child) {
         return Transform.scale(
           scale: value,
@@ -139,39 +129,40 @@ class _ReactionSelectorState extends State<ReactionSelector>
         );
       },
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 3),
+        padding: const EdgeInsets.symmetric(horizontal: 4),
         child: GestureDetector(
           onTap: () {
             widget.onReactionSelected(emoji);
           },
           child: Container(
-            width: 38,
-            height: 38,
+            width: 52,
+            height: 52,
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: isDark
-                    ? [
-                        DarkColors.surfaceLight.withOpacity(0.5),
-                        DarkColors.border.withOpacity(0.5),
-                      ]
-                    : [
-                        AppColors.slate50,
-                        AppColors.slate100,
-                      ],
+                colors: [
+                  BrandColors.blueElectric.withOpacity(0.1),
+                  BrandColors.blueRoyal.withOpacity(0.1),
+                ],
               ),
               shape: BoxShape.circle,
               border: Border.all(
-                color:
-                    isDark ? Colors.white.withOpacity(0.1) : AppColors.slate200,
-                width: 1.5,
+                color: BrandColors.blueElectric.withOpacity(0.4),
+                width: 2,
               ),
+              boxShadow: [
+                BoxShadow(
+                  color: BrandColors.blueElectric.withOpacity(0.2),
+                  blurRadius: 8,
+                  offset: const Offset(0, 4),
+                ),
+              ],
             ),
             child: Center(
               child: Text(
                 emoji,
-                style: const TextStyle(fontSize: 20),
+                style: const TextStyle(fontSize: 26),
               ),
             ),
           ),

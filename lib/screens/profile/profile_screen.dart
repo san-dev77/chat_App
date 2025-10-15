@@ -17,6 +17,7 @@ import '../../widgets/color_selector.dart';
 import '../../widgets/user_avatar.dart';
 import '../../widgets/image_crop_screen.dart';
 import '../settings/settings_screen.dart';
+import '../auth/signin_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -422,6 +423,44 @@ class _ProfileScreenState extends State<ProfileScreen> {
               icon: const Icon(Icons.arrow_back, color: Colors.white),
               onPressed: () => Navigator.pop(context),
             ),
+            title: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(8),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.2),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  padding: const EdgeInsets.all(4),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: Image.asset(
+                      'assets/logo.png',
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  'Profil',
+                  style: GoogleFonts.poppins(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
+            ),
+            centerTitle: false,
             actions: [
               IconButton(
                 icon: const Icon(Icons.settings_outlined, color: Colors.white),
@@ -464,47 +503,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                       ),
                     ),
-                    // Logo en haut
-                    Positioned(
-                      top: 60,
-                      left: 16,
-                      child: Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.2),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: const Text('💬',
-                                style: TextStyle(fontSize: 20)),
-                          ),
-                          const SizedBox(width: 12),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'ChatApp',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                  color: isDark
-                                      ? DarkColors.surface
-                                      : Colors.white,
-                                ),
-                              ),
-                              Text(
-                                'Mon profil',
-                                style: GoogleFonts.inter(
-                                  fontSize: 11,
-                                  color: Colors.white.withOpacity(0.9),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
                     // Avatar sur la bannière
                     Positioned(
                       bottom: 20,
@@ -518,21 +516,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               child: Hero(
                                 tag: 'profile_${user.uid}',
                                 child: Container(
-                              decoration: BoxDecoration(
+                                  decoration: BoxDecoration(
                                     shape: BoxShape.circle,
-                                border: Border.all(
+                                    border: Border.all(
                                       color: Colors.white,
                                       width: 5,
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
                                         color: Colors.black.withOpacity(0.3),
                                         blurRadius: 25,
                                         spreadRadius: 3,
                                         offset: const Offset(0, 10),
+                                      ),
+                                    ],
                                   ),
-                                ],
-                              ),
                                   child: UserAvatar(
                                     user: user,
                                     size: 190,
@@ -633,6 +631,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           child: TextField(
                             controller: _fullNameController,
                             textAlign: TextAlign.center,
+                            cursorColor: BrandColors.blueElectric,
                             style: GoogleFonts.poppins(
                               fontSize: 24,
                               fontWeight: FontWeight.bold,
@@ -715,6 +714,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           child: TextField(
                             controller: _usernameController,
                             textAlign: TextAlign.center,
+                            cursorColor: BrandColors.blueElectric,
                             style: GoogleFonts.poppins(
                               fontSize: 24,
                               fontWeight: FontWeight.bold,
@@ -792,13 +792,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   : (isDark
                                       ? Colors.white38
                                       : AppColors.slate400),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      user.isOnline ? 'En ligne' : 'Hors ligne',
-                      style: GoogleFonts.inter(
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            user.isOnline ? 'En ligne' : 'Hors ligne',
+                            style: GoogleFonts.inter(
                               fontSize: 13,
                               fontWeight: FontWeight.w500,
                               color: user.isOnline
@@ -808,10 +808,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   : (isDark
                                       ? Colors.white60
                                       : AppColors.slate600),
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                  ],
-                ),
                     ),
                   ],
                 ),
@@ -902,6 +902,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 controller: _bioController,
                                 maxLines: 3,
                                 maxLength: 150,
+                                cursorColor: BrandColors.blueElectric,
                                 style: GoogleFonts.inter(
                                   fontSize: 14,
                                   color: ThemeColors.textPrimary(isDark),
@@ -1301,13 +1302,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                              Text(
-                                user.phoneNumber?.isEmpty ?? true
-                                    ? 'Aucun numéro de téléphone'
+                                  Text(
+                                    user.phoneNumber?.isEmpty ?? true
+                                        ? 'Aucun numéro de téléphone'
                                         : '${user.countryCode ?? ''} ${user.phoneNumber!}',
-                                style: GoogleFonts.inter(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
+                                    style: GoogleFonts.inter(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
                                       color: user.phoneNumber?.isEmpty ?? true
                                           ? (isDark
                                               ? Colors.white38
@@ -1317,9 +1318,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                               : AppColors.slate800),
                                       fontStyle:
                                           user.phoneNumber?.isEmpty ?? true
-                                      ? FontStyle.italic
-                                      : FontStyle.normal,
-                                ),
+                                              ? FontStyle.italic
+                                              : FontStyle.normal,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -1441,10 +1442,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     ),
                                   ),
                                   ElevatedButton(
-                                    onPressed: () {
-                                      authProvider.signOut();
+                                    onPressed: () async {
+                                      await authProvider.signOut();
+
+                                      if (!mounted) return;
+
+                                      // Fermer le dialog
                                       Navigator.pop(context);
-                                      Navigator.pop(context);
+
+                                      // Rediriger vers SignInScreen et supprimer toute la pile
+                                      Navigator.of(context).pushAndRemoveUntil(
+                                        MaterialPageRoute(
+                                          builder: (context) =>
+                                              const SignInScreen(),
+                                        ),
+                                        (route) => false,
+                                      );
                                     },
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: Colors.red,
@@ -1479,7 +1492,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 40),
+                      const SizedBox(height: 80),
                     ],
                   ),
                 ),

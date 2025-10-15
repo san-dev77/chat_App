@@ -1,4 +1,5 @@
 const { onDocumentCreated, onDocumentUpdated } = require("firebase-functions/v2/firestore");
+const { onSchedule } = require("firebase-functions/v2/scheduler");
 const admin = require("firebase-admin");
 
 admin.initializeApp();
@@ -267,4 +268,130 @@ exports.sendStatusLikeNotification = onDocumentUpdated(
         }
     }
 );
+
+// Fonction planifiée pour supprimer les messages vocaux expirés (toutes les heures)
+exports.deleteExpiredVoiceMessages = onSchedule("every 1 hours", async (event) => {
+    try {
+        console.log("🔍 Recherche des messages vocaux expirés...");
+
+        const now = admin.firestore.Timestamp.now();
+        const voiceMessagesRef = admin.firestore().collection("voiceMessages");
+
+        // Récupérer tous les messages expirés
+        const expiredMessages = await voiceMessagesRef
+            .where("expiresAt", "<=", now)
+            .get();
+
+        if (expiredMessages.empty) {
+            console.log("✅ Aucun message vocal expiré");
+            return null;
+        }
+
+        console.log(`🗑️  ${expiredMessages.size} messages vocaux expirés trouvés`);
+
+        const batch = admin.firestore().batch();
+        const storagePromises = [];
+
+        expiredMessages.forEach((doc) => {
+            const data = doc.data();
+
+            // Supprimer le fichier audio du Storage
+            if (data.audioUrl) {
+                const deleteStorageFile = async () => {
+                    try {
+                        const bucket = admin.storage().bucket();
+                        const fileUrl = data.audioUrl;
+                        const baseUrl = `https://storage.googleapis.com/${bucket.name}/`;
+                        const filePath = fileUrl.replace(baseUrl, "").split("?")[0];
+                        const decodedPath = decodeURIComponent(filePath);
+
+                        await bucket.file(decodedPath).delete();
+                        console.log(`✅ Fichier audio supprimé: ${decodedPath}`);
+                    } catch (error) {
+                        console.error(`❌ Erreur suppression audio:`, error);
+                    }
+                };
+                storagePromises.push(deleteStorageFile());
+            }
+
+            // Ajouter la suppression du document au batch
+            batch.delete(doc.ref);
+        });
+
+        // Attendre la suppression de tous les fichiers audio
+        await Promise.all(storagePromises);
+
+        // Exécuter le batch pour supprimer les documents
+        await batch.commit();
+
+        console.log(`✅ ${expiredMessages.size} messages vocaux expirés supprimés`);
+        return null;
+    } catch (error) {
+        console.error("❌ Erreur lors de la suppression des messages expirés:", error);
+        return null;
+    }
+});
+
+// Fonction planifiée pour supprimer les statuts expirés (toutes les heures)
+exports.deleteExpiredStatuses = onSchedule("every 1 hours", async (event) => {
+    try {
+        console.log("🔍 Recherche des statuts expirés...");
+
+        const now = admin.firestore.Timestamp.now();
+        const statusesRef = admin.firestore().collection("statuses");
+
+        // Récupérer tous les statuts expirés
+        const expiredStatuses = await statusesRef
+            .where("expiresAt", "<=", now)
+            .get();
+
+        if (expiredStatuses.empty) {
+            console.log("✅ Aucun statut expiré");
+            return null;
+        }
+
+        console.log(`🗑️  ${expiredStatuses.size} statuts expirés trouvés`);
+
+        const batch = admin.firestore().batch();
+        const storagePromises = [];
+
+        expiredStatuses.forEach((doc) => {
+            const data = doc.data();
+
+            // Supprimer l'image du Storage si c'est un statut image
+            if (data.type === "image" && data.imageUrl) {
+                const deleteStorageFile = async () => {
+                    try {
+                        const bucket = admin.storage().bucket();
+                        const fileUrl = data.imageUrl;
+                        const baseUrl = `https://storage.googleapis.com/${bucket.name}/`;
+                        const filePath = fileUrl.replace(baseUrl, "").split("?")[0];
+                        const decodedPath = decodeURIComponent(filePath);
+
+                        await bucket.file(decodedPath).delete();
+                        console.log(`✅ Image de statut supprimée: ${decodedPath}`);
+                    } catch (error) {
+                        console.error(`❌ Erreur suppression image:`, error);
+                    }
+                };
+                storagePromises.push(deleteStorageFile());
+            }
+
+            // Ajouter la suppression du document au batch
+            batch.delete(doc.ref);
+        });
+
+        // Attendre la suppression de tous les fichiers
+        await Promise.all(storagePromises);
+
+        // Exécuter le batch pour supprimer les documents
+        await batch.commit();
+
+        console.log(`✅ ${expiredStatuses.size} statuts expirés supprimés`);
+        return null;
+    } catch (error) {
+        console.error("❌ Erreur lors de la suppression des statuts expirés:", error);
+        return null;
+    }
+});
 

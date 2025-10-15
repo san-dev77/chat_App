@@ -10,11 +10,12 @@ class DotPatternPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = (isDark ? Colors.white : Colors.black).withOpacity(0.04)
+      ..color = (isDark ? Colors.white : Colors.black)
+          .withOpacity(isDark ? 0.12 : 0.08)
       ..style = PaintingStyle.fill;
 
-    const spacing = 30.0;
-    const radius = 2.5;
+    const spacing = 25.0;
+    const radius = 3.0;
 
     for (double x = 0; x < size.width; x += spacing) {
       for (double y = 0; y < size.height; y += spacing) {
@@ -37,11 +38,12 @@ class LinePatternPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = (isDark ? Colors.white : Colors.black).withOpacity(0.03)
+      ..color = (isDark ? Colors.white : Colors.black)
+          .withOpacity(isDark ? 0.10 : 0.06)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
+      ..strokeWidth = 2.0;
 
-    const spacing = 40.0;
+    const spacing = 35.0;
 
     // Lignes verticales
     for (double x = 0; x < size.width; x += spacing) {
@@ -68,17 +70,18 @@ class WavePatternPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = (isDark ? Colors.white : Colors.black).withOpacity(0.04)
+      ..color = (isDark ? Colors.white : Colors.black)
+          .withOpacity(isDark ? 0.15 : 0.10)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.0;
+      ..strokeWidth = 2.5;
 
-    const waveHeight = 15.0;
-    const waveLength = 60.0;
-    const numberOfWaves = 8;
+    const waveHeight = 18.0;
+    const waveLength = 50.0;
+    const numberOfWaves = 12;
 
     for (int i = 0; i < numberOfWaves; i++) {
       final path = Path();
-      final yOffset = i * 50.0;
+      final yOffset = i * 40.0;
       path.moveTo(0, yOffset);
 
       for (double x = 0; x <= size.width; x += 5) {
@@ -105,16 +108,18 @@ class CirclePatternPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final fillPaint = Paint()
-      ..color = (isDark ? Colors.white : Colors.black).withOpacity(0.02)
+      ..color = (isDark ? Colors.white : Colors.black)
+          .withOpacity(isDark ? 0.05 : 0.04)
       ..style = PaintingStyle.fill;
 
     final strokePaint = Paint()
-      ..color = (isDark ? Colors.white : Colors.black).withOpacity(0.04)
+      ..color = (isDark ? Colors.white : Colors.black)
+          .withOpacity(isDark ? 0.12 : 0.08)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
+      ..strokeWidth = 2.0;
 
-    const spacing = 80.0;
-    const radius = 25.0;
+    const spacing = 70.0;
+    const radius = 28.0;
 
     for (double x = 0; x < size.width + spacing; x += spacing) {
       for (double y = 0; y < size.height + spacing; y += spacing) {
@@ -141,13 +146,19 @@ class GeometricPatternPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = (isDark ? Colors.white : Colors.black).withOpacity(0.03)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
+    final fillPaint = Paint()
+      ..color = (isDark ? Colors.white : Colors.black)
+          .withOpacity(isDark ? 0.04 : 0.03)
+      ..style = PaintingStyle.fill;
 
-    const spacing = 60.0;
-    const triangleSize = 30.0;
+    final strokePaint = Paint()
+      ..color = (isDark ? Colors.white : Colors.black)
+          .withOpacity(isDark ? 0.12 : 0.08)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0;
+
+    const spacing = 55.0;
+    const triangleSize = 32.0;
 
     for (double x = 0; x < size.width + spacing; x += spacing) {
       for (double y = 0; y < size.height + spacing; y += spacing) {
@@ -156,7 +167,8 @@ class GeometricPatternPainter extends CustomPainter {
         path.lineTo(x - triangleSize / 2, y + triangleSize / 2);
         path.lineTo(x + triangleSize / 2, y + triangleSize / 2);
         path.close();
-        canvas.drawPath(path, paint);
+        canvas.drawPath(path, fillPaint);
+        canvas.drawPath(path, strokePaint);
       }
     }
   }
@@ -175,36 +187,39 @@ class BubblePatternPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final fillPaint = Paint()
-      ..color = (isDark ? Colors.white : Colors.black).withOpacity(0.02)
+      ..color = (isDark ? Colors.white : Colors.black)
+          .withOpacity(isDark ? 0.05 : 0.04)
       ..style = PaintingStyle.fill;
 
     final strokePaint = Paint()
-      ..color = (isDark ? Colors.white : Colors.black).withOpacity(0.04)
+      ..color = (isDark ? Colors.white : Colors.black)
+          .withOpacity(isDark ? 0.12 : 0.08)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
+      ..strokeWidth = 2.0;
 
-    const spacing = 100.0;
+    const spacing = 90.0;
 
     for (double x = 0; x < size.width + spacing; x += spacing) {
       for (double y = 0; y < size.height + spacing; y += spacing) {
         final rect = RRect.fromRectAndRadius(
           Rect.fromCenter(
             center: Offset(x, y),
-            width: 40,
-            height: 25,
+            width: 45,
+            height: 28,
           ),
-          const Radius.circular(12),
+          const Radius.circular(14),
         );
         canvas.drawRRect(rect, fillPaint);
         canvas.drawRRect(rect, strokePaint);
 
-        // Petite pointe
+        // Petite pointe (queue du message)
         final trianglePath = Path();
-        trianglePath.moveTo(x - 15, y + 10);
-        trianglePath.lineTo(x - 20, y + 15);
-        trianglePath.lineTo(x - 15, y + 12.5);
+        trianglePath.moveTo(x - 17, y + 11);
+        trianglePath.lineTo(x - 24, y + 16);
+        trianglePath.lineTo(x - 17, y + 14);
         trianglePath.close();
         canvas.drawPath(trianglePath, fillPaint);
+        canvas.drawPath(trianglePath, strokePaint);
       }
     }
   }

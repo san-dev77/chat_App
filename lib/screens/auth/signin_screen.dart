@@ -5,6 +5,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../utils/constants.dart';
 import 'signup_screen.dart';
+import '../home/home_screen.dart';
 
 class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key});
@@ -53,10 +54,20 @@ class _SignInScreenState extends State<SignInScreen>
   Future<void> _signIn() async {
     if (_formKey.currentState!.validate()) {
       final authProvider = context.read<AuthProvider>();
-      await authProvider.signIn(
+      final success = await authProvider.signIn(
         email: _emailController.text.trim(),
         password: _passwordController.text,
       );
+
+      if (success && mounted) {
+        // Rediriger vers HomeScreen et supprimer toute la pile
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(
+            builder: (context) => const HomeScreen(),
+          ),
+          (route) => false,
+        );
+      }
     }
   }
 
@@ -106,28 +117,28 @@ class _SignInScreenState extends State<SignInScreen>
                       // Logo & Title
                       Center(
                         child: Container(
-                          padding: const EdgeInsets.all(20),
+                          width: 110,
+                          height: 110,
                           decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [
-                                AppColors.slate900,
-                                AppColors.slate700,
-                              ],
-                            ),
+                            color: Colors.white,
                             borderRadius: BorderRadius.circular(30),
                             boxShadow: [
                               BoxShadow(
-                                color: AppColors.slate900.withOpacity(0.3),
-                                blurRadius: 20,
+                                color:
+                                    BrandColors.blueElectric.withOpacity(0.4),
+                                blurRadius: 25,
+                                spreadRadius: 5,
                                 offset: const Offset(0, 10),
                               ),
                             ],
                           ),
-                          child: const Text(
-                            '💬',
-                            style: TextStyle(fontSize: 50),
+                          padding: const EdgeInsets.all(15),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(18),
+                            child: Image.asset(
+                              'assets/logo.png',
+                              fit: BoxFit.cover,
+                            ),
                           ),
                         ),
                       ),

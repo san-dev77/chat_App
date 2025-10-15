@@ -12,6 +12,7 @@ import '../../providers/theme_provider.dart';
 import '../../utils/constants.dart';
 import '../../widgets/emoji_selector.dart';
 import '../../widgets/image_crop_screen.dart';
+import '../home/home_screen.dart';
 
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
@@ -158,7 +159,13 @@ class _SignUpScreenState extends State<SignUpScreen>
         }
 
         if (mounted) {
-          Navigator.pop(context);
+          // Rediriger vers HomeScreen et supprimer toute la pile
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(
+              builder: (context) => const HomeScreen(),
+            ),
+            (route) => false,
+          );
         }
       }
     }
@@ -216,6 +223,37 @@ class _SignUpScreenState extends State<SignUpScreen>
                       ),
 
                       const SizedBox(height: 20),
+
+                      // Logo
+                      Center(
+                        child: Container(
+                          width: 100,
+                          height: 100,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(25),
+                            boxShadow: [
+                              BoxShadow(
+                                color:
+                                    BrandColors.blueElectric.withOpacity(0.4),
+                                blurRadius: 25,
+                                spreadRadius: 5,
+                                offset: const Offset(0, 10),
+                              ),
+                            ],
+                          ),
+                          padding: const EdgeInsets.all(12),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(15),
+                            child: Image.asset(
+                              'assets/logo.png',
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 30),
 
                       // Titre principal
                       Center(
