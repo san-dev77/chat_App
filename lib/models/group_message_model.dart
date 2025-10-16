@@ -13,6 +13,7 @@ class GroupMessageModel {
   final String? replyToSenderId;
   final String? deletedBy;
   final DateTime? deletedAt;
+  final List<String> hiddenBy; // Liste des UIDs qui ont masqué ce message
 
   GroupMessageModel({
     required this.id,
@@ -27,9 +28,11 @@ class GroupMessageModel {
     this.replyToSenderId,
     this.deletedBy,
     this.deletedAt,
+    this.hiddenBy = const [],
   });
 
   bool get isDeleted => deletedBy != null;
+  bool isHiddenFor(String userId) => hiddenBy.contains(userId);
 
   factory GroupMessageModel.fromFirestore(DocumentSnapshot doc) {
     Map<String, dynamic> data = doc.data() as Map<String, dynamic>;
@@ -60,6 +63,8 @@ class GroupMessageModel {
       deletedAt: data['deletedAt'] != null
           ? (data['deletedAt'] as Timestamp).toDate()
           : null,
+      hiddenBy:
+          data['hiddenBy'] != null ? List<String>.from(data['hiddenBy']) : [],
     );
   }
 
@@ -76,6 +81,7 @@ class GroupMessageModel {
       'replyToSenderId': replyToSenderId,
       'deletedBy': deletedBy,
       'deletedAt': deletedAt != null ? Timestamp.fromDate(deletedAt!) : null,
+      'hiddenBy': hiddenBy,
     };
   }
 

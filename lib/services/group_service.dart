@@ -280,15 +280,21 @@ class GroupService {
   }
 
   // Stream des messages du groupe
-  Stream<List<GroupMessageModel>> getGroupMessages(String groupId) {
+  Stream<List<GroupMessageModel>> getGroupMessages(String groupId,
+      {String? userId}) {
     return _firestore
         .collection('groupMessages')
         .where('groupId', isEqualTo: groupId)
         .snapshots()
         .map((snapshot) {
-      final messages = snapshot.docs
+      var messages = snapshot.docs
           .map((doc) => GroupMessageModel.fromFirestore(doc))
           .toList();
+
+      // Filtrer les messages masqués pour cet utilisateur
+      if (userId != null) {
+        messages = messages.where((msg) => !msg.isHiddenFor(userId)).toList();
+      }
 
       // Trier du plus récent au plus ancien
       messages.sort((a, b) => b.timestamp.compareTo(a.timestamp));

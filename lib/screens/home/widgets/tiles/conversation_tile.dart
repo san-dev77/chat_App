@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../../models/conversation_model.dart';
 import '../../../../models/user_model.dart';
+import '../../../../models/message_model.dart';
 import '../../../../providers/theme_provider.dart';
 import '../../../../services/chat_service.dart';
 import '../../../../utils/constants.dart';
@@ -111,45 +113,109 @@ class ConversationTile extends StatelessWidget {
                               ],
                             ),
                             const SizedBox(height: 6),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    conversation.lastMessage ?? '',
-                                    style: GoogleFonts.inter(
-                                      fontSize: 14,
-                                      height: 1.3,
-                                      color: unreadCount > 0
-                                          ? ThemeColors.textPrimary(isDark)
-                                          : ThemeColors.textSecondary(isDark),
-                                      fontWeight: unreadCount > 0
-                                          ? FontWeight.w600
-                                          : FontWeight.normal,
+                            // Récupérer le dernier message visible en temps réel
+                            StreamBuilder<QuerySnapshot>(
+                              stream: FirebaseFirestore.instance
+                                  .collection('messages')
+                                  .where('conversationId',
+                                      isEqualTo: conversation.id)
+                                  .snapshots(),
+                              builder: (context, messagesSnapshot) {
+                                String lastMessageText = '';
+                                String? lastMessageId;
+
+                                if (messagesSnapshot.hasData &&
+                                    messagesSnapshot.data!.docs.isNotEmpty) {
+                                  // Filtrer les messages non supprimés et non masqués
+                                  print(
+                                      '🔍 ConversationTile ${conversation.id} - Total messages: ${messagesSnapshot.data!.docs.length}');
+
+                                  final visibleMessages = messagesSnapshot
+                                      .data!.docs
+                                      .map((doc) {
+                                    final msg = MessageModel.fromFirestore(doc);
+                                    print(
+                                        '   Message ${msg.id.substring(0, 8)}: isDeleted=${msg.isDeleted}, hiddenBy=${msg.hiddenBy}');
+                                    return msg;
+                                  }).where((msg) {
+                                    final isVisible = !msg.isDeleted &&
+                                        !msg.hiddenBy.contains(currentUserId);
+                                    if (!isVisible)
+                                      print(
+                                          '   ❌ Filtré (deleted=${msg.isDeleted}, hidden=${msg.hiddenBy.contains(currentUserId)})');
+                                    return isVisible;
+                                  }).toList()
+                                    ..sort((a, b) => b.timestamp.compareTo(a
+                                        .timestamp)); // Tri côté client par timestamp décroissant
+
+                                  print(
+                                      '✅ Messages visibles: ${visibleMessages.length}');
+
+                                  if (visibleMessages.isNotEmpty) {
+                                    final lastMsg = visibleMessages.first;
+                                    lastMessageText = lastMsg.type == 'viewOnce'
+                                        ? '🔒 Photo en vue unique'
+                                        : lastMsg.text;
+                                    lastMessageId = lastMsg.id;
+                                    print('📝 Affiche: "$lastMessageText"');
+                                  } else {
+                                    lastMessageText = 'Aucun message';
+                                    print('⚠️ Aucun message visible');
+                                  }
+                                } else {
+                                  // Fallback sur la conversation si pas de données du stream
+                                  lastMessageText = conversation.lastMessage ??
+                                      'Aucun message';
+                                  lastMessageId = conversation.lastMessageId;
+                                }
+
+                                return Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        lastMessageText,
+                                        style: GoogleFonts.inter(
+                                          fontSize: 14,
+                                          height: 1.3,
+                                          color: unreadCount > 0
+                                              ? ThemeColors.textPrimary(isDark)
+                                              : ThemeColors.textSecondary(
+                                                  isDark),
+                                          fontWeight: unreadCount > 0
+                                              ? FontWeight.w600
+                                              : FontWeight.normal,
+                                          fontStyle:
+                                              lastMessageText == 'Aucun message'
+                                                  ? FontStyle.italic
+                                                  : FontStyle.normal,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
                                     ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                                if (conversation.lastMessageId != null)
-                                  StreamBuilder<bool>(
-                                    stream: ChatService().isMessagePending(
-                                        conversation.lastMessageId!),
-                                    builder: (context, snapshot) {
-                                      final isPending = snapshot.data ?? false;
-                                      if (isPending) {
-                                        return const Padding(
-                                          padding: EdgeInsets.only(left: 6),
-                                          child: Icon(
-                                            Icons.schedule_rounded,
-                                            size: 16,
-                                            color: Colors.orange,
-                                          ),
-                                        );
-                                      }
-                                      return const SizedBox.shrink();
-                                    },
-                                  ),
-                              ],
+                                    if (lastMessageId != null)
+                                      StreamBuilder<bool>(
+                                        stream: ChatService()
+                                            .isMessagePending(lastMessageId),
+                                        builder: (context, snapshot) {
+                                          final isPending =
+                                              snapshot.data ?? false;
+                                          if (isPending) {
+                                            return const Padding(
+                                              padding: EdgeInsets.only(left: 6),
+                                              child: Icon(
+                                                Icons.schedule_rounded,
+                                                size: 16,
+                                                color: Colors.orange,
+                                              ),
+                                            );
+                                          }
+                                          return const SizedBox.shrink();
+                                        },
+                                      ),
+                                  ],
+                                );
+                              },
                             ),
                           ],
                         ),

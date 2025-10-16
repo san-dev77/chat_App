@@ -18,6 +18,7 @@ import '../../widgets/user_avatar.dart';
 import '../../widgets/audio_recorder_widget.dart';
 import '../../widgets/audio_player_widget.dart';
 import '../../widgets/view_once_message_bubble.dart';
+import '../../utils/chat_background_patterns.dart';
 import '../view_once/image_preview_screen.dart';
 
 class VoiceConversationScreen extends StatefulWidget {
@@ -55,6 +56,26 @@ class _VoiceConversationScreenState extends State<VoiceConversationScreen> {
         conversationId: widget.conversationId,
         userId: currentUser.uid,
       );
+    }
+  }
+
+  Color _getChatBackgroundColor(String background, bool isDark) {
+    switch (background) {
+      case 'dark':
+        return const Color(0xFF000000);
+      case 'light':
+        return const Color(0xFFFFFFFF);
+      case 'slate':
+        return isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9);
+      case 'blue':
+        return isDark ? const Color(0xFF1E3A8A) : const Color(0xFFDEEBFF);
+      case 'green':
+        return isDark ? const Color(0xFF065F46) : const Color(0xFFD1FAE5);
+      case 'purple':
+        return isDark ? const Color(0xFF581C87) : const Color(0xFFF3E8FF);
+      case 'default':
+      default:
+        return isDark ? DarkColors.background : const Color(0xFFF8FAFC);
     }
   }
 
@@ -678,692 +699,866 @@ class _VoiceConversationScreenState extends State<VoiceConversationScreen> {
       );
     }
 
-    return Scaffold(
-      backgroundColor: isDark ? DarkColors.background : AppColors.slate50,
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(70),
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: isDark
-                  ? [DarkColors.surface, DarkColors.background]
-                  : [Colors.white, AppColors.slate50],
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(isDark ? 0.3 : 0.05),
-                blurRadius: 10,
-                offset: const Offset(0, 2),
+    return StreamBuilder<DocumentSnapshot>(
+      stream: FirebaseFirestore.instance
+          .collection('users')
+          .doc(currentUser.uid)
+          .snapshots(),
+      builder: (context, userSnapshot) {
+        // Valeurs par défaut
+        String userBgColor = 'default';
+        String userBgPattern = 'none';
+
+        if (userSnapshot.hasData && userSnapshot.data!.data() != null) {
+          final data = userSnapshot.data!.data() as Map<String, dynamic>;
+          userBgColor = data['chatBackground'] ?? 'default';
+          userBgPattern = data['chatBackgroundPattern'] ?? 'none';
+        }
+
+        return Scaffold(
+          backgroundColor: _getChatBackgroundColor(userBgColor, isDark),
+          appBar: PreferredSize(
+            preferredSize: const Size.fromHeight(70),
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: isDark
+                      ? [
+                          DarkColors.surface,
+                          DarkColors.surface.withBlue(25),
+                        ]
+                      : [
+                          Colors.white,
+                          BrandColors.blueElectric.withOpacity(0.03),
+                        ],
+                ),
+                border: Border(
+                  bottom: BorderSide(
+                    color: isDark
+                        ? Colors.white.withOpacity(0.08)
+                        : AppColors.slate200,
+                    width: 1.5,
+                  ),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: isDark
+                        ? Colors.black.withOpacity(0.4)
+                        : AppColors.slate900.withOpacity(0.06),
+                    blurRadius: 15,
+                    spreadRadius: 1,
+                    offset: const Offset(0, 3),
+                  ),
+                  BoxShadow(
+                    color: Colors.black.withOpacity(isDark ? 0.2 : 0.03),
+                    blurRadius: 8,
+                    offset: const Offset(0, 1),
+                  ),
+                ],
               ),
-            ],
-          ),
-          child: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-              child: _isSelectionMode
-                  ? Row(
-                      children: [
-                        IconButton(
-                          icon: Icon(
-                            Icons.close,
-                            color: isDark ? Colors.white : AppColors.slate900,
-                          ),
-                          onPressed: _exitSelectionMode,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            '${_selectedMessages.length} sélectionné${_selectedMessages.length > 1 ? "s" : ""}',
-                            style: GoogleFonts.inter(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w600,
-                              color: isDark ? Colors.white : AppColors.slate900,
+              child: SafeArea(
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                  child: _isSelectionMode
+                      ? Row(
+                          children: [
+                            IconButton(
+                              icon: Icon(
+                                Icons.close,
+                                color:
+                                    isDark ? Colors.white : AppColors.slate900,
+                              ),
+                              onPressed: _exitSelectionMode,
                             ),
-                          ),
-                        ),
-                        IconButton(
-                          icon: Icon(
-                            Icons.delete_rounded,
-                            color: Colors.red,
-                          ),
-                          onPressed: _deleteSelectedMessages,
-                        ),
-                      ],
-                    )
-                  : Row(
-                      children: [
-                        IconButton(
-                          icon: Icon(
-                            Icons.arrow_back,
-                            color: isDark ? Colors.white : AppColors.slate900,
-                          ),
-                          onPressed: () => Navigator.of(context).pop(),
-                        ),
-                        const SizedBox(width: 8),
-                        UserAvatar(user: widget.otherUser, size: 40),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                widget.otherUser.fullName,
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                '${_selectedMessages.length} sélectionné${_selectedMessages.length > 1 ? "s" : ""}',
                                 style: GoogleFonts.inter(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w700,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w600,
                                   color: isDark
                                       ? Colors.white
                                       : AppColors.slate900,
                                 ),
-                                overflow: TextOverflow.ellipsis,
                               ),
-                              Row(
+                            ),
+                            IconButton(
+                              icon: Icon(
+                                Icons.delete_rounded,
+                                color: Colors.red,
+                              ),
+                              onPressed: _deleteSelectedMessages,
+                            ),
+                          ],
+                        )
+                      : Row(
+                          children: [
+                            IconButton(
+                              icon: Icon(
+                                Icons.arrow_back,
+                                color:
+                                    isDark ? Colors.white : AppColors.slate900,
+                              ),
+                              onPressed: () => Navigator.of(context).pop(),
+                            ),
+                            const SizedBox(width: 8),
+                            UserAvatar(user: widget.otherUser, size: 40),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Icon(
-                                    Icons.mic_rounded,
-                                    size: 12,
-                                    color: BrandColors.blueElectric,
-                                  ),
-                                  const SizedBox(width: 4),
                                   Text(
-                                    'Messages vocaux',
+                                    widget.otherUser.fullName,
                                     style: GoogleFonts.inter(
-                                      fontSize: 12,
-                                      color: BrandColors.blueElectric,
-                                      fontWeight: FontWeight.w600,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w700,
+                                      color: isDark
+                                          ? Colors.white
+                                          : AppColors.slate900,
                                     ),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  Row(
+                                    children: [
+                                      Icon(
+                                        Icons.mic_rounded,
+                                        size: 12,
+                                        color: BrandColors.blueElectric,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        'Messages vocaux',
+                                        style: GoogleFonts.inter(
+                                          fontSize: 12,
+                                          color: BrandColors.blueElectric,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),
-                            ],
-                          ),
-                        ),
-                        // Bouton supprimer tout
-                        IconButton(
-                          icon: Icon(
-                            Icons.delete_outline,
-                            color: Colors.red.withOpacity(0.8),
-                          ),
-                          onPressed: _showDeleteConfirmation,
-                          tooltip: 'Tout effacer',
-                        ),
-                      ],
-                    ),
-            ),
-          ),
-        ),
-      ),
-      body: Column(
-        children: [
-          // Avertissement en haut
-          Container(
-            padding: const EdgeInsets.all(12),
-            margin: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.orange.withOpacity(0.1),
-              border: Border.all(
-                color: Colors.orange.withOpacity(0.3),
-                width: 1,
-              ),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.info_outline,
-                  color: Colors.orange,
-                  size: 20,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    'Max ${VoiceConversationService.MAX_VOICE_MESSAGES} vocaux • Suppression auto après 10min',
-                    style: GoogleFonts.inter(
-                      fontSize: 12,
-                      color: isDark
-                          ? Colors.orange.shade200
-                          : Colors.orange.shade800,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // Liste des messages
-          Expanded(
-            child: StreamBuilder<List<VoiceMessageModel>>(
-              stream: _voiceService.getVoiceMessages(widget.conversationId,
-                  userId: currentUser.uid),
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-
-                if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                  return Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.mic_none_rounded,
-                          size: 80,
-                          color: isDark
-                              ? Colors.white.withOpacity(0.3)
-                              : AppColors.slate300,
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          'Aucun message vocal',
-                          style: GoogleFonts.inter(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w600,
-                            color: isDark ? Colors.white70 : AppColors.slate600,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Appuyez sur le micro pour commencer',
-                          style: GoogleFonts.inter(
-                            fontSize: 14,
-                            color: isDark ? Colors.white54 : AppColors.slate500,
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                }
-
-                final messages = snapshot.data!;
-
-                return ListView.builder(
-                  reverse: true,
-                  padding: const EdgeInsets.all(16),
-                  itemCount: messages.length,
-                  itemBuilder: (context, index) {
-                    final message = messages[index];
-                    final isMe = message.senderId == currentUser.uid;
-
-                    // Si c'est un message vue unique, afficher le widget spécial
-                    if (message.type == 'viewOnce') {
-                      final viewOnceMessageId = message.viewOnceMessageId;
-
-                      if (viewOnceMessageId == null) {
-                        return const SizedBox.shrink();
-                      }
-
-                      return StreamBuilder<ViewOnceMessageModel?>(
-                        stream: _viewOnceService
-                            .getViewOnceMessages(
-                          conversationId: widget.conversationId,
-                          isVoiceConversation: true,
-                        )
-                            .map((list) {
-                          try {
-                            return list
-                                .firstWhere((m) => m.id == viewOnceMessageId);
-                          } catch (e) {
-                            return null;
-                          }
-                        }),
-                        builder: (context, snapshot) {
-                          if (!snapshot.hasData || snapshot.data == null) {
-                            return const SizedBox.shrink();
-                          }
-
-                          final viewOnceMsg = snapshot.data!;
-                          final msgId = message.id; // ID du message normal
-
-                          return ViewOnceMessageBubble(
-                            message: viewOnceMsg,
-                            currentUserId: currentUser.uid,
-                            conversationId: widget.conversationId,
-                            isVoiceConversation: true,
-                            isDark: isDark,
-                            messageId: msgId,
-                            isSelected: _selectedMessages.contains(msgId),
-                            onLongPress: () {
-                              setState(() {
-                                _isSelectionMode = true;
-                                _selectedMessages.add(msgId);
-                              });
-                            },
-                            onTap: _isSelectionMode
-                                ? () => _toggleMessageSelection(msgId)
-                                : null,
-                          );
-                        },
-                      );
-                    }
-
-                    // Animation d'entrée pour les nouveaux messages vocaux normaux
-                    return TweenAnimationBuilder<double>(
-                      tween: Tween(begin: 0.0, end: 1.0),
-                      duration: const Duration(milliseconds: 600),
-                      curve: Curves.elasticOut,
-                      builder: (context, value, child) {
-                        return Transform.scale(
-                          scale: 0.8 + (value * 0.2),
-                          alignment: isMe
-                              ? Alignment.centerRight
-                              : Alignment.centerLeft,
-                          child: Opacity(
-                            opacity: value.clamp(0.0, 1.0),
-                            child: child,
-                          ),
-                        );
-                      },
-                      child: Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        child: Row(
-                          mainAxisAlignment: isMe
-                              ? MainAxisAlignment.end
-                              : MainAxisAlignment.start,
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            if (!isMe)
-                              Padding(
-                                padding: const EdgeInsets.only(right: 8),
-                                child: UserAvatar(
-                                  user: widget.otherUser,
-                                  size: 32,
-                                  showOnlineIndicator: false,
-                                ),
+                            ),
+                            // Bouton supprimer tout
+                            IconButton(
+                              icon: Icon(
+                                Icons.delete_outline,
+                                color: Colors.red.withOpacity(0.8),
                               ),
-                            Flexible(
-                              child: Column(
-                                crossAxisAlignment: isMe
-                                    ? CrossAxisAlignment.end
-                                    : CrossAxisAlignment.start,
-                                children: [
-                                  GestureDetector(
+                              onPressed: _showDeleteConfirmation,
+                              tooltip: 'Tout effacer',
+                            ),
+                          ],
+                        ),
+                ),
+              ),
+            ),
+          ),
+          body: Column(
+            children: [
+              // Avertissement en haut
+              Container(
+                padding: const EdgeInsets.all(12),
+                margin: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.orange.withOpacity(0.1),
+                  border: Border.all(
+                    color: Colors.orange.withOpacity(0.3),
+                    width: 1,
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.info_outline,
+                      color: Colors.orange,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'Max ${VoiceConversationService.MAX_VOICE_MESSAGES} vocaux • Suppression auto après 10min',
+                        style: GoogleFonts.inter(
+                          fontSize: 12,
+                          color: isDark
+                              ? Colors.orange.shade200
+                              : Colors.orange.shade800,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Liste des messages (avec pending messages)
+              Expanded(
+                child: Stack(
+                  children: [
+                    // Motif de fond
+                    if (userBgPattern != 'none')
+                      Positioned.fill(
+                        child: CustomPaint(
+                          painter:
+                              getChatBackgroundPainter(userBgPattern, isDark),
+                        ),
+                      ),
+                    // Messages
+                    StreamBuilder<List<VoiceMessageModel>>(
+                      stream: _voiceService.getVoiceMessages(
+                          widget.conversationId,
+                          userId: currentUser.uid),
+                      builder: (context, snapshot) {
+                        // Afficher le loader SEULEMENT au premier chargement (pas de données du tout)
+                        if (snapshot.connectionState ==
+                                ConnectionState.waiting &&
+                            !snapshot.hasData) {
+                          return const Center(
+                              child: CircularProgressIndicator());
+                        }
+
+                        if (!snapshot.hasData || snapshot.data!.isEmpty) {
+                          return Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.mic_none_rounded,
+                                  size: 80,
+                                  color: isDark
+                                      ? Colors.white.withOpacity(0.3)
+                                      : AppColors.slate300,
+                                ),
+                                const SizedBox(height: 16),
+                                Text(
+                                  'Aucun message vocal',
+                                  style: GoogleFonts.inter(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w600,
+                                    color: isDark
+                                        ? Colors.white70
+                                        : AppColors.slate600,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  'Appuyez sur le micro pour commencer',
+                                  style: GoogleFonts.inter(
+                                    fontSize: 14,
+                                    color: isDark
+                                        ? Colors.white54
+                                        : AppColors.slate500,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        }
+
+                        final messages = snapshot.data!;
+
+                        return ListView.builder(
+                          reverse: true,
+                          padding: const EdgeInsets.all(16),
+                          itemCount: messages.length,
+                          itemBuilder: (context, index) {
+                            final message = messages[index];
+                            final isMe = message.senderId == currentUser.uid;
+
+                            // Si c'est un message vue unique, afficher le widget spécial
+                            if (message.type == 'viewOnce') {
+                              final viewOnceMessageId =
+                                  message.viewOnceMessageId;
+
+                              if (viewOnceMessageId == null) {
+                                return const SizedBox.shrink();
+                              }
+
+                              return StreamBuilder<ViewOnceMessageModel?>(
+                                stream: _viewOnceService
+                                    .getViewOnceMessages(
+                                  conversationId: widget.conversationId,
+                                  isVoiceConversation: true,
+                                )
+                                    .map((list) {
+                                  try {
+                                    return list.firstWhere(
+                                        (m) => m.id == viewOnceMessageId);
+                                  } catch (e) {
+                                    return null;
+                                  }
+                                }),
+                                builder: (context, snapshot) {
+                                  if (!snapshot.hasData ||
+                                      snapshot.data == null) {
+                                    return const SizedBox.shrink();
+                                  }
+
+                                  final viewOnceMsg = snapshot.data!;
+                                  final msgId =
+                                      message.id; // ID du message normal
+
+                                  return ViewOnceMessageBubble(
+                                    message: viewOnceMsg,
+                                    currentUserId: currentUser.uid,
+                                    conversationId: widget.conversationId,
+                                    isVoiceConversation: true,
+                                    isDark: isDark,
+                                    messageId: msgId,
+                                    isSelected:
+                                        _selectedMessages.contains(msgId),
                                     onLongPress: () {
-                                      HapticFeedback.mediumImpact();
                                       setState(() {
                                         _isSelectionMode = true;
-                                        _selectedMessages.add(message.id);
+                                        _selectedMessages.add(msgId);
                                       });
                                     },
                                     onTap: _isSelectionMode
-                                        ? () =>
-                                            _toggleMessageSelection(message.id)
+                                        ? () => _toggleMessageSelection(msgId)
                                         : null,
-                                    child: Opacity(
-                                      opacity:
-                                          _selectedMessages.contains(message.id)
-                                              ? 0.7
-                                              : 1.0,
-                                      child: Stack(
-                                        clipBehavior: Clip.none,
+                                  );
+                                },
+                              );
+                            }
+
+                            // Animation d'entrée pour les nouveaux messages vocaux normaux
+                            return TweenAnimationBuilder<double>(
+                              tween: Tween(begin: 0.0, end: 1.0),
+                              duration: const Duration(milliseconds: 600),
+                              curve: Curves.elasticOut,
+                              builder: (context, value, child) {
+                                return Transform.scale(
+                                  scale: 0.8 + (value * 0.2),
+                                  alignment: isMe
+                                      ? Alignment.centerRight
+                                      : Alignment.centerLeft,
+                                  child: Opacity(
+                                    opacity: value.clamp(0.0, 1.0),
+                                    child: child,
+                                  ),
+                                );
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.only(bottom: 16),
+                                child: Row(
+                                  mainAxisAlignment: isMe
+                                      ? MainAxisAlignment.end
+                                      : MainAxisAlignment.start,
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    if (!isMe)
+                                      Padding(
+                                        padding:
+                                            const EdgeInsets.only(right: 8),
+                                        child: UserAvatar(
+                                          user: widget.otherUser,
+                                          size: 32,
+                                          showOnlineIndicator: false,
+                                        ),
+                                      ),
+                                    Flexible(
+                                      child: Column(
+                                        crossAxisAlignment: isMe
+                                            ? CrossAxisAlignment.end
+                                            : CrossAxisAlignment.start,
                                         children: [
-                                          Container(
-                                            decoration: _selectedMessages
-                                                    .contains(message.id)
-                                                ? BoxDecoration(
-                                                    border: Border.all(
-                                                      color: BrandColors
-                                                          .blueElectric,
-                                                      width: 3,
-                                                    ),
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                            16),
-                                                  )
+                                          GestureDetector(
+                                            onLongPress: () {
+                                              HapticFeedback.mediumImpact();
+                                              setState(() {
+                                                _isSelectionMode = true;
+                                                _selectedMessages
+                                                    .add(message.id);
+                                              });
+                                            },
+                                            onTap: _isSelectionMode
+                                                ? () => _toggleMessageSelection(
+                                                    message.id)
                                                 : null,
-                                            child: message.isDeleted
-                                                ? _buildDeletedMessage(
-                                                    message, isMe, isDark)
-                                                : AudioPlayerWidget(
-                                                    messageId: message.id,
-                                                    audioUrl: message.audioUrl,
-                                                    duration: message.duration,
-                                                    isMe: isMe,
-                                                    isDark: isDark,
-                                                    isListened:
-                                                        message.isListened,
+                                            child: Opacity(
+                                              opacity: _selectedMessages
+                                                      .contains(message.id)
+                                                  ? 0.7
+                                                  : 1.0,
+                                              child: Stack(
+                                                clipBehavior: Clip.none,
+                                                children: [
+                                                  Container(
+                                                    decoration:
+                                                        _selectedMessages
+                                                                .contains(
+                                                                    message.id)
+                                                            ? BoxDecoration(
+                                                                border:
+                                                                    Border.all(
+                                                                  color: BrandColors
+                                                                      .blueElectric,
+                                                                  width: 3,
+                                                                ),
+                                                                borderRadius:
+                                                                    BorderRadius
+                                                                        .circular(
+                                                                            16),
+                                                              )
+                                                            : null,
+                                                    child: message.isDeleted
+                                                        ? _buildDeletedMessage(
+                                                            message,
+                                                            isMe,
+                                                            isDark)
+                                                        : AudioPlayerWidget(
+                                                            messageId:
+                                                                message.id,
+                                                            audioUrl: message
+                                                                .audioUrl,
+                                                            duration: message
+                                                                .duration,
+                                                            isMe: isMe,
+                                                            isDark: isDark,
+                                                            isListened: message
+                                                                .isListened,
+                                                          ),
                                                   ),
+                                                  // Badge "Nouveau" pour les messages non écoutés
+                                                  if (!message.isListened &&
+                                                      !isMe)
+                                                    Positioned(
+                                                      top: -8,
+                                                      right: -8,
+                                                      child: Container(
+                                                        padding:
+                                                            const EdgeInsets
+                                                                .symmetric(
+                                                          horizontal: 8,
+                                                          vertical: 4,
+                                                        ),
+                                                        decoration:
+                                                            BoxDecoration(
+                                                          gradient:
+                                                              const LinearGradient(
+                                                            colors: [
+                                                              BrandColors
+                                                                  .blueElectric,
+                                                              BrandColors
+                                                                  .blueRoyal,
+                                                            ],
+                                                          ),
+                                                          borderRadius:
+                                                              BorderRadius
+                                                                  .circular(12),
+                                                          boxShadow: [
+                                                            BoxShadow(
+                                                              color: BrandColors
+                                                                  .blueElectric
+                                                                  .withOpacity(
+                                                                      0.4),
+                                                              blurRadius: 8,
+                                                              offset:
+                                                                  const Offset(
+                                                                      0, 2),
+                                                            ),
+                                                          ],
+                                                        ),
+                                                        child: Text(
+                                                          'NOUVEAU',
+                                                          style:
+                                                              GoogleFonts.inter(
+                                                            fontSize: 9,
+                                                            fontWeight:
+                                                                FontWeight.w800,
+                                                            color: Colors.white,
+                                                            letterSpacing: 0.5,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  // Checkmark de sélection
+                                                  if (_selectedMessages
+                                                      .contains(message.id))
+                                                    Positioned(
+                                                      top: 8,
+                                                      right: 8,
+                                                      child: Container(
+                                                        width: 24,
+                                                        height: 24,
+                                                        decoration:
+                                                            BoxDecoration(
+                                                          color: BrandColors
+                                                              .blueElectric,
+                                                          shape:
+                                                              BoxShape.circle,
+                                                          border: Border.all(
+                                                            color: Colors.white,
+                                                            width: 2,
+                                                          ),
+                                                        ),
+                                                        child: const Icon(
+                                                          Icons.check,
+                                                          color: Colors.white,
+                                                          size: 16,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                ],
+                                              ),
+                                            ),
                                           ),
-                                          // Badge "Nouveau" pour les messages non écoutés
-                                          if (!message.isListened && !isMe)
-                                            Positioned(
-                                              top: -8,
-                                              right: -8,
-                                              child: Container(
+                                          const SizedBox(height: 6),
+                                          Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              // Badge heure
+                                              Container(
                                                 padding:
                                                     const EdgeInsets.symmetric(
                                                   horizontal: 8,
                                                   vertical: 4,
                                                 ),
                                                 decoration: BoxDecoration(
-                                                  gradient:
-                                                      const LinearGradient(
-                                                    colors: [
-                                                      BrandColors.blueElectric,
-                                                      BrandColors.blueRoyal,
-                                                    ],
-                                                  ),
+                                                  color: (isDark
+                                                          ? Colors.white
+                                                          : AppColors.slate900)
+                                                      .withOpacity(
+                                                          isDark ? 0.12 : 0.08),
                                                   borderRadius:
-                                                      BorderRadius.circular(12),
-                                                  boxShadow: [
-                                                    BoxShadow(
-                                                      color: BrandColors
-                                                          .blueElectric
-                                                          .withOpacity(0.4),
-                                                      blurRadius: 8,
-                                                      offset:
-                                                          const Offset(0, 2),
+                                                      BorderRadius.circular(8),
+                                                ),
+                                                child: Text(
+                                                  DateFormat('HH:mm').format(
+                                                      message.timestamp),
+                                                  style: GoogleFonts.inter(
+                                                    fontSize: 11,
+                                                    fontWeight: FontWeight.w600,
+                                                    color: isDark
+                                                        ? Colors.white
+                                                        : AppColors.slate700,
+                                                  ),
+                                                ),
+                                              ),
+                                              // Indicateur de pending (seulement pour mes messages)
+                                              if (isMe) ...[
+                                                const SizedBox(width: 6),
+                                                StreamBuilder<bool>(
+                                                  stream: _voiceService
+                                                      .isVoiceMessagePending(
+                                                          message.id),
+                                                  builder: (context,
+                                                      pendingSnapshot) {
+                                                    final isPending =
+                                                        pendingSnapshot.data ??
+                                                            false;
+                                                    if (!isPending)
+                                                      return const SizedBox
+                                                          .shrink();
+
+                                                    return Container(
+                                                      padding:
+                                                          const EdgeInsets.all(
+                                                              4),
+                                                      decoration: BoxDecoration(
+                                                        color: Colors.orange
+                                                            .withOpacity(0.2),
+                                                        shape: BoxShape.circle,
+                                                      ),
+                                                      child: const Icon(
+                                                        Icons.schedule_rounded,
+                                                        size: 14,
+                                                        color: Colors.orange,
+                                                      ),
+                                                    );
+                                                  },
+                                                ),
+                                              ],
+                                              const SizedBox(width: 6),
+                                              // Badge expiration
+                                              Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                  horizontal: 8,
+                                                  vertical: 4,
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color: Colors.orange
+                                                      .withOpacity(0.15),
+                                                  borderRadius:
+                                                      BorderRadius.circular(8),
+                                                  border: Border.all(
+                                                    color: Colors.orange
+                                                        .withOpacity(0.4),
+                                                    width: 1,
+                                                  ),
+                                                ),
+                                                child: Row(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: [
+                                                    Icon(
+                                                      Icons.timer_outlined,
+                                                      size: 12,
+                                                      color: Colors
+                                                          .orange.shade700,
+                                                    ),
+                                                    const SizedBox(width: 4),
+                                                    Text(
+                                                      _getExpiryTime(
+                                                          message.expiresAt),
+                                                      style: GoogleFonts.inter(
+                                                        fontSize: 10,
+                                                        color: Colors
+                                                            .orange.shade700,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                      ),
                                                     ),
                                                   ],
                                                 ),
-                                                child: Text(
-                                                  'NOUVEAU',
-                                                  style: GoogleFonts.inter(
-                                                    fontSize: 9,
-                                                    fontWeight: FontWeight.w800,
-                                                    color: Colors.white,
-                                                    letterSpacing: 0.5,
-                                                  ),
-                                                ),
                                               ),
-                                            ),
-                                          // Checkmark de sélection
-                                          if (_selectedMessages
-                                              .contains(message.id))
-                                            Positioned(
-                                              top: 8,
-                                              right: 8,
-                                              child: Container(
-                                                width: 24,
-                                                height: 24,
-                                                decoration: BoxDecoration(
-                                                  color:
-                                                      BrandColors.blueElectric,
-                                                  shape: BoxShape.circle,
-                                                  border: Border.all(
-                                                    color: Colors.white,
-                                                    width: 2,
-                                                  ),
-                                                ),
-                                                child: const Icon(
-                                                  Icons.check,
-                                                  color: Colors.white,
-                                                  size: 16,
-                                                ),
-                                              ),
-                                            ),
+                                            ],
+                                          ),
                                         ],
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      // Badge heure
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 8,
-                                          vertical: 4,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: (isDark
-                                                  ? Colors.white
-                                                  : AppColors.slate900)
-                                              .withOpacity(
-                                                  isDark ? 0.12 : 0.08),
-                                          borderRadius:
-                                              BorderRadius.circular(8),
-                                        ),
-                                        child: Text(
-                                          DateFormat('HH:mm')
-                                              .format(message.timestamp),
-                                          style: GoogleFonts.inter(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w600,
-                                            color: isDark
-                                                ? Colors.white
-                                                : AppColors.slate700,
-                                          ),
-                                        ),
-                                      ),
-                                      // Indicateur de pending (seulement pour mes messages)
-                                      if (isMe) ...[
-                                        const SizedBox(width: 6),
-                                        StreamBuilder<bool>(
-                                          stream: _voiceService
-                                              .isVoiceMessagePending(
-                                                  message.id),
-                                          builder: (context, pendingSnapshot) {
-                                            final isPending =
-                                                pendingSnapshot.data ?? false;
-                                            if (!isPending)
-                                              return const SizedBox.shrink();
-
-                                            return Container(
-                                              padding: const EdgeInsets.all(4),
-                                              decoration: BoxDecoration(
-                                                color: Colors.orange
-                                                    .withOpacity(0.2),
-                                                shape: BoxShape.circle,
-                                              ),
-                                              child: const Icon(
-                                                Icons.schedule_rounded,
-                                                size: 14,
-                                                color: Colors.orange,
-                                              ),
-                                            );
-                                          },
-                                        ),
-                                      ],
-                                      const SizedBox(width: 6),
-                                      // Badge expiration
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 8,
-                                          vertical: 4,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color:
-                                              Colors.orange.withOpacity(0.15),
-                                          borderRadius:
-                                              BorderRadius.circular(8),
-                                          border: Border.all(
-                                            color:
-                                                Colors.orange.withOpacity(0.4),
-                                            width: 1,
-                                          ),
-                                        ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Icon(
-                                              Icons.timer_outlined,
-                                              size: 12,
-                                              color: Colors.orange.shade700,
-                                            ),
-                                            const SizedBox(width: 4),
-                                            Text(
-                                              _getExpiryTime(message.expiresAt),
-                                              style: GoogleFonts.inter(
-                                                fontSize: 10,
-                                                color: Colors.orange.shade700,
-                                                fontWeight: FontWeight.w700,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                );
-              },
-            ),
-          ),
-
-          // Bouton micro
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: isDark ? DarkColors.surface : Colors.white,
-              border: Border(
-                top: BorderSide(
-                  color: isDark ? AppColors.slate800 : AppColors.slate200,
-                  width: 1,
-                ),
-              ),
-            ),
-            child: SafeArea(
-              child: StreamBuilder<List<VoiceMessageModel>>(
-                stream: _voiceService.getVoiceMessages(widget.conversationId,
-                    userId: currentUser.uid),
-                builder: (context, snapshot) {
-                  final count = snapshot.data?.length ?? 0;
-                  final canRecord =
-                      count < VoiceConversationService.MAX_VOICE_MESSAGES;
-
-                  return Row(
-                    children: [
-                      // Compteur
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: count >=
-                                  VoiceConversationService.MAX_VOICE_MESSAGES
-                              ? Colors.red.withOpacity(0.1)
-                              : BrandColors.blueElectric.withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: count >=
-                                    VoiceConversationService.MAX_VOICE_MESSAGES
-                                ? Colors.red.withOpacity(0.3)
-                                : BrandColors.blueElectric.withOpacity(0.3),
-                            width: 1,
-                          ),
-                        ),
-                        child: Text(
-                          '$count/${VoiceConversationService.MAX_VOICE_MESSAGES}',
-                          style: GoogleFonts.inter(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                            color: count >=
-                                    VoiceConversationService.MAX_VOICE_MESSAGES
-                                ? Colors.red
-                                : BrandColors.blueElectric,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-
-                      // Bouton trombone (vue unique)
-                      Container(
-                        width: 56,
-                        height: 56,
-                        decoration: BoxDecoration(
-                          color:
-                              isDark ? AppColors.slate700 : AppColors.slate200,
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            onTap: _sendViewOnceImage,
-                            borderRadius: BorderRadius.circular(16),
-                            child: const Icon(
-                              Icons.attach_file_rounded,
-                              color: Colors.white70,
-                              size: 24,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-
-                      // Bouton micro
-                      Expanded(
-                        child: Container(
-                          decoration: BoxDecoration(
-                            gradient: canRecord
-                                ? const LinearGradient(
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                    colors: [
-                                      BrandColors.blueElectric,
-                                      BrandColors.blueRoyal,
-                                    ],
-                                  )
-                                : null,
-                            color: !canRecord ? AppColors.slate400 : null,
-                            borderRadius: BorderRadius.circular(20),
-                            boxShadow: canRecord
-                                ? [
-                                    BoxShadow(
-                                      color: BrandColors.blueElectric
-                                          .withOpacity(0.4),
-                                      blurRadius: 12,
-                                      offset: const Offset(0, 4),
-                                    ),
-                                  ]
-                                : [],
-                          ),
-                          child: Material(
-                            color: Colors.transparent,
-                            child: InkWell(
-                              onTap: canRecord ? _showVoiceRecorder : null,
-                              borderRadius: BorderRadius.circular(20),
-                              child: Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 18),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(
-                                      canRecord
-                                          ? Icons.mic_rounded
-                                          : Icons.block_rounded,
-                                      color: Colors.white,
-                                      size: 26,
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Text(
-                                      canRecord
-                                          ? 'Enregistrer (1min)'
-                                          : 'Limite atteinte',
-                                      style: GoogleFonts.inter(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w700,
-                                        color: Colors.white,
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
+                            );
+                          },
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+
+              // Bouton micro
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: isDark
+                        ? [
+                            DarkColors.surface,
+                            DarkColors.surface.withBlue(20),
+                          ]
+                        : [
+                            Colors.white,
+                            AppColors.slate50,
+                          ],
+                  ),
+                  border: Border(
+                    top: BorderSide(
+                      color: isDark
+                          ? Colors.white.withOpacity(0.08)
+                          : AppColors.slate200,
+                      width: 1.5,
+                    ),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: isDark
+                          ? Colors.black.withOpacity(0.3)
+                          : AppColors.slate900.withOpacity(0.05),
+                      blurRadius: 10,
+                      offset: const Offset(0, -2),
+                    ),
+                  ],
+                ),
+                child: SafeArea(
+                  child: StreamBuilder<List<VoiceMessageModel>>(
+                    stream: _voiceService.getVoiceMessages(
+                        widget.conversationId,
+                        userId: currentUser.uid),
+                    builder: (context, snapshot) {
+                      final count = snapshot.data?.length ?? 0;
+                      final canRecord =
+                          count < VoiceConversationService.MAX_VOICE_MESSAGES;
+
+                      return Row(
+                        children: [
+                          // Compteur
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: count >=
+                                      VoiceConversationService
+                                          .MAX_VOICE_MESSAGES
+                                  ? Colors.red.withOpacity(0.1)
+                                  : BrandColors.blueElectric.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: count >=
+                                        VoiceConversationService
+                                            .MAX_VOICE_MESSAGES
+                                    ? Colors.red.withOpacity(0.3)
+                                    : BrandColors.blueElectric.withOpacity(0.3),
+                                width: 1,
+                              ),
+                            ),
+                            child: Text(
+                              '$count/${VoiceConversationService.MAX_VOICE_MESSAGES}',
+                              style: GoogleFonts.inter(
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                                color: count >=
+                                        VoiceConversationService
+                                            .MAX_VOICE_MESSAGES
+                                    ? Colors.red
+                                    : BrandColors.blueElectric,
+                              ),
                             ),
                           ),
-                        ),
-                      ),
-                    ],
-                  );
-                },
+                          const SizedBox(width: 12),
+
+                          // Bouton trombone (vue unique)
+                          Container(
+                            width: 56,
+                            height: 56,
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: isDark
+                                    ? [
+                                        AppColors.slate700,
+                                        AppColors.slate600,
+                                      ]
+                                    : [
+                                        AppColors.slate300,
+                                        AppColors.slate200,
+                                      ],
+                              ),
+                              borderRadius: BorderRadius.circular(18),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: isDark
+                                      ? Colors.black.withOpacity(0.3)
+                                      : AppColors.slate900.withOpacity(0.1),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Material(
+                              color: Colors.transparent,
+                              child: InkWell(
+                                onTap: _sendViewOnceImage,
+                                borderRadius: BorderRadius.circular(18),
+                                child: Icon(
+                                  Icons.attach_file_rounded,
+                                  color: isDark
+                                      ? Colors.white70
+                                      : AppColors.slate700,
+                                  size: 24,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+
+                          // Bouton micro
+                          Expanded(
+                            child: Container(
+                              height: 56,
+                              decoration: BoxDecoration(
+                                gradient: canRecord
+                                    ? LinearGradient(
+                                        colors: [
+                                          BrandColors.blueElectric,
+                                          BrandColors.blueRoyal,
+                                        ],
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                      )
+                                    : null,
+                                color: !canRecord
+                                    ? (isDark
+                                        ? AppColors.slate600
+                                        : AppColors.slate400)
+                                    : null,
+                                borderRadius: BorderRadius.circular(20),
+                                boxShadow: canRecord
+                                    ? [
+                                        BoxShadow(
+                                          color: BrandColors.blueElectric
+                                              .withOpacity(0.5),
+                                          blurRadius: 16,
+                                          spreadRadius: 1,
+                                          offset: const Offset(0, 4),
+                                        ),
+                                        BoxShadow(
+                                          color: BrandColors.blueRoyal
+                                              .withOpacity(0.3),
+                                          blurRadius: 24,
+                                          spreadRadius: 2,
+                                          offset: const Offset(0, 8),
+                                        ),
+                                      ]
+                                    : [
+                                        BoxShadow(
+                                          color: Colors.black.withOpacity(0.1),
+                                          blurRadius: 6,
+                                          offset: const Offset(0, 2),
+                                        ),
+                                      ],
+                              ),
+                              child: Material(
+                                color: Colors.transparent,
+                                child: InkWell(
+                                  onTap: canRecord ? _showVoiceRecorder : null,
+                                  borderRadius: BorderRadius.circular(20),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 18),
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Icon(
+                                          canRecord
+                                              ? Icons.mic_rounded
+                                              : Icons.block_rounded,
+                                          color: Colors.white,
+                                          size: 26,
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Text(
+                                          canRecord
+                                              ? 'Enregistrer (1min)'
+                                              : 'Limite atteinte',
+                                          style: GoogleFonts.inter(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w700,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 

@@ -241,42 +241,58 @@ class _ChatBackgroundSelectorState extends State<ChatBackgroundSelector>
           ),
 
           // Bouton appliquer
-          Container(
-            padding: const EdgeInsets.all(20),
+          SafeArea(
             child: Container(
-              width: double.infinity,
-              height: 54,
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [BrandColors.bluePrimary, BrandColors.blueRoyal],
-                ),
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.slate900.withOpacity(0.3),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
+                border: Border(
+                  top: BorderSide(
+                    color: isDark
+                        ? Colors.white.withOpacity(0.15)
+                        : Colors.grey.withOpacity(0.2),
+                    width: 1,
                   ),
-                ],
+                ),
               ),
-              child: ElevatedButton(
-                onPressed: () {
-                  widget.onBackgroundSelected(_selectedColor, _selectedPattern);
-                  Navigator.pop(context);
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.transparent,
-                  shadowColor: Colors.transparent,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+              child: Container(
+                width: double.infinity,
+                height: 54,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      const Color.fromARGB(255, 11, 160, 247),
+                      BrandColors.blueRoyal
+                    ],
                   ),
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.slate900.withOpacity(0.3),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
                 ),
-                child: Text(
-                  'Appliquer',
-                  style: GoogleFonts.inter(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white,
+                child: ElevatedButton(
+                  onPressed: () {
+                    widget.onBackgroundSelected(
+                        _selectedColor, _selectedPattern);
+                    Navigator.pop(context);
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.transparent,
+                    shadowColor: Colors.transparent,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  child: Text(
+                    'Appliquer',
+                    style: GoogleFonts.inter(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ),

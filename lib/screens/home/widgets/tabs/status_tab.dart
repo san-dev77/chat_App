@@ -34,13 +34,15 @@ class StatusTab extends StatelessWidget {
           return _buildErrorView(isDark, snapshot.error.toString());
         }
 
-        if (!snapshot.hasData) {
+        // Afficher le loader SEULEMENT au premier chargement (pas de données du tout)
+        if (snapshot.connectionState == ConnectionState.waiting &&
+            !snapshot.hasData) {
           return Center(
               child:
                   CircularProgressIndicator(color: BrandColors.blueElectric));
         }
 
-        final allStatuses = snapshot.data!;
+        final allStatuses = snapshot.data ?? [];
         final Map<String, List<StatusModel>> statusesByUser = {};
 
         for (var status in allStatuses) {

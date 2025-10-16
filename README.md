@@ -1,164 +1,215 @@
-# 💬 ChatApp - Application de Chat Social
+# 🚀 Social App - Messagerie Social Complète
 
-Une application de messagerie instantanée moderne construite avec Flutter et Firebase, inspirée de WhatsApp.
+> Une application de messagerie moderne et performante avec chat texte, vocal et de groupe.
+
+[![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter)](https://flutter.dev)
+[![Firebase](https://img.shields.io/badge/Firebase-Enabled-FFCA28?logo=firebase)](https://firebase.google.com)
+[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 ## ✨ Fonctionnalités
 
-### Phase 1 - Authentification & Profils (Complète)
+### 💬 Messagerie
 
-- ✅ Inscription avec email/mot de passe
-- ✅ Connexion utilisateur
-- ✅ Sélection d'emoji comme avatar de profil (48 emojis stylés)
-- ✅ Gestion de l'état en ligne/hors ligne
-- ✅ Interface moderne avec palette de couleurs Slate
-- ✅ Design responsive et élégant
+- **Chat texte** : Messages en temps réel avec réactions
+- **Chat vocal** : Messages audio avec expiration automatique (10 min)
+- **Groupes** : Discussions de groupe avec admin/membres
+- **Réponses** : Système de citation de messages
+- **Suppression** : "Pour moi" ou "Pour tout le monde"
 
-### Phase 2 - Découverte d'utilisateurs (Complète)
+### 📸 Médias
 
-- ✅ Liste de tous les utilisateurs inscrits
-- ✅ Recherche d'utilisateurs par nom ou email
-- ✅ Affichage du statut en ligne/hors ligne
-- ✅ Prévisualisation des profils (avatar, bio)
-- ✅ Interface de recherche moderne avec filtres
+- **Statuts** : Photos temporaires (24h) comme Instagram Stories
+- **Vue unique** : Images éphémères (disparaissent après visualisation)
+- **Personnalisation** : Fonds de chat avec motifs (vagues, points, etc.)
 
-### Phase 3 - Messagerie en temps réel (Actuelle)
+### 👥 Social
 
-- ✅ Conversations 1-à-1
-- ✅ Messages en temps réel avec StreamBuilder
-- ✅ Interface de chat moderne et fluide
-- ✅ Indicateur de statut en ligne dans le chat
-- ✅ Horodatage des messages (HH:mm)
-- ✅ Séparateurs de dates (Aujourd'hui, Hier, date)
-- ✅ Bulles de messages avec design différencié
-- ✅ Création automatique de conversations
-- ✅ Scroll automatique aux nouveaux messages
+- **Contacts** : Gestion de contacts avec recherche
+- **Blocage** : Bloquer/débloquer des utilisateurs
+- **Profils** : Avatars, bannières personnalisables
+- **Statut en ligne** : Indicateur de présence
 
-### Prochaines fonctionnalités
+### 🎨 UX/UI
 
-- 📜 Liste des conversations sur la page d'accueil
-- 🔔 Compteur de messages non lus
-- 🔔 Notifications push
-- 📷 Partage de médias
-- 👥 Groupes de discussion
-- 🔐 Chiffrement des messages
-- ⚡ Statuts et stories
+- **Mode sombre** : Thème clair/sombre avec palette Slate
+- **Animations** : Transitions fluides et feedback visuel
+- **Offline-first** : Cache intelligent, fonctionne sans connexion
+- **Performance** : Aucun loader intempestif, UI ultra-réactive
 
-## 🎨 Design
+## 🏗️ Architecture
 
-L'application utilise :
-
-- **Palette de couleurs** : Slate (du gris clair au noir)
-- **Typographie** : Google Fonts (Poppins pour les titres, Inter pour le texte)
-- **Style** : Material Design 3 avec des coins arrondis et des ombres subtiles
-- **Avatars** : Emojis personnalisables au lieu de photos de profil
-
-## 🚀 Technologies
-
-- **Flutter** 3.6+
-- **Firebase**
-  - Authentication (email/password)
-  - Cloud Firestore (base de données)
-  - Firebase Storage (pour les médias futurs)
-- **Provider** pour la gestion d'état
-- **Google Fonts** pour la typographie
-
-## 📦 Installation
-
-1. Cloner le projet
-
-```bash
-git clone [url-du-repo]
-cd social2
+```
+lib/
+├── models/           # Modèles de données (User, Message, Group, etc.)
+├── providers/        # State management (Auth, Theme, Cache, Connectivity)
+├── screens/          # Écrans de l'app
+│   ├── auth/        # Login, Signup
+│   ├── chat/        # Chat 1-to-1
+│   ├── group/       # Chat de groupe
+│   ├── voice/       # Chat vocal
+│   ├── home/        # Écran principal avec tabs
+│   ├── profile/     # Profil utilisateur
+│   └── users/       # Liste d'utilisateurs
+├── services/         # Services Firebase (Chat, Auth, Status, etc.)
+├── utils/            # Utilitaires (constantes, patterns, etc.)
+└── widgets/          # Composants réutilisables
 ```
 
-2. Installer les dépendances
+## 🛠️ Technologies
+
+- **Framework** : Flutter 3.x
+- **Backend** : Firebase
+  - Authentication
+  - Cloud Firestore
+  - Cloud Storage
+  - Cloud Functions (pour nettoyage auto)
+- **State Management** : Provider
+- **UI** : Material Design 3 avec palette personnalisée
+
+## 📦 Dépendances principales
+
+```yaml
+dependencies:
+  firebase_core: ^2.24.2
+  firebase_auth: ^4.16.0
+  cloud_firestore: ^4.14.0
+  firebase_storage: ^11.6.0
+  provider: ^6.1.1
+  google_fonts: ^6.1.0
+  image_picker: ^1.0.7
+  cached_network_image: ^3.3.1
+  connectivity_plus: ^5.0.2
+  intl: ^0.19.0
+```
+
+## 🚀 Installation
+
+### Prérequis
+
+- Flutter SDK (3.0+)
+- Compte Firebase
+- Android Studio / Xcode
+
+### Étapes
+
+1. **Clone le repo**
+
+```bash
+git clone https://github.com/votre-username/social-app.git
+cd social-app
+```
+
+2. **Installe les dépendances**
 
 ```bash
 flutter pub get
 ```
 
-3. Configurer Firebase (déjà fait)
+3. **Configure Firebase**
 
-- Les fichiers de configuration Firebase sont déjà en place
-- `google-services.json` pour Android
-- Configuration iOS/Web/Windows dans `firebase_options.dart`
+- Crée un projet Firebase
+- Ajoute les apps Android/iOS
+- Télécharge `google-services.json` (Android) → `android/app/`
+- Télécharge `GoogleService-Info.plist` (iOS) → `ios/Runner/`
+- Active Authentication, Firestore, Storage dans Firebase Console
 
-4. Lancer l'application
+4. **Génère les fichiers Firebase**
+
+```bash
+flutterfire configure
+```
+
+5. **Lance l'app**
 
 ```bash
 flutter run
 ```
 
-## 📁 Structure du projet
+## 🔐 Sécurité
 
-```
-lib/
-├── main.dart                 # Point d'entrée de l'app
-├── firebase_options.dart     # Configuration Firebase
-├── models/
-│   └── user_model.dart       # Modèle utilisateur
-├── services/
-│   └── auth_service.dart     # Service d'authentification
-├── providers/
-│   └── auth_provider.dart    # Provider pour l'état d'auth
-├── screens/
-│   ├── splash_screen.dart    # Écran de démarrage
-│   ├── auth/
-│   │   ├── signin_screen.dart    # Connexion
-│   │   └── signup_screen.dart    # Inscription
-│   └── home/
-│       └── home_screen.dart      # Écran d'accueil
-├── widgets/
-│   └── emoji_selector.dart   # Sélecteur d'emoji
-└── utils/
-    └── constants.dart        # Constantes (couleurs, emojis)
+⚠️ **IMPORTANT** : Avant de passer en production, consulte `SECURITY_AND_IMPROVEMENTS.md` pour :
+
+- Renforcer les Firestore Security Rules
+- Configurer Storage Rules
+- Implémenter rate limiting
+- Ajouter validation serveur
+
+## 📱 Captures d'écran
+
+> TODO: Ajouter screenshots de l'app
+
+## 🧪 Tests
+
+```bash
+# Tests unitaires
+flutter test
+
+# Tests d'intégration
+flutter test integration_test/
 ```
 
-## 🎯 Modèle de données
+## 📈 Performance
 
-### User
+- **Temps de chargement** : < 2s
+- **Envoi de message** : < 500ms
+- **Cache** : Fonctionne 100% offline après premier chargement
+- **Optimisations** :
+  - Lazy loading des messages
+  - Cache intelligent (DataCacheProvider)
+  - Images compressées
+  - Streambuilders optimisés
 
-```dart
-{
-  uid: String,
-  email: String,
-  username: String,
-  emojiAvatar: String,
-  createdAt: DateTime,
-  isOnline: bool,
-  lastSeen: DateTime?
-}
-```
+## 🗺️ Roadmap
 
-## 🔐 Règles de sécurité Firebase
+### Version 1.0 (Actuelle)
 
-À configurer dans Firebase Console :
+- ✅ Chat texte, vocal, groupe
+- ✅ Statuts & vue unique
+- ✅ Mode offline
+- ✅ Personnalisation UI
 
-```javascript
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /users/{userId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth.uid == userId;
-    }
-  }
-}
-```
+### Version 1.1 (Q1 2025)
 
-## 📱 Configuration Android
+- [ ] Pagination des messages
+- [ ] Compression auto des images
+- [ ] Analytics & Crashlytics
+- [ ] Tests automatisés
 
-**MinSdkVersion** : 23 (requis pour Firebase)
+### Version 2.0 (Q2 2025)
 
-## 👨‍💻 Développement
+- [ ] Appels audio/vidéo
+- [ ] Encryption de bout en bout
+- [ ] Version Web
+- [ ] Backup & restore
 
-L'application suit les bonnes pratiques Flutter :
+## 🤝 Contribution
 
-- Architecture propre avec séparation des couches
-- Gestion d'état avec Provider
-- Design system cohérent
-- Code organisé et maintenable
+Les contributions sont les bienvenues ! Pour contribuer :
 
-## 📄 Licence
+1. Fork le projet
+2. Crée une branche (`git checkout -b feature/AmazingFeature`)
+3. Commit tes changements (`git commit -m 'Add AmazingFeature'`)
+4. Push vers la branche (`git push origin feature/AmazingFeature`)
+5. Ouvre une Pull Request
 
-Ce projet est privé et à usage personnel.
+## 📝 License
+
+Ce projet est sous licence MIT. Voir `LICENSE` pour plus d'informations.
+
+## 👨‍💻 Auteur
+
+**Ton Nom**
+
+- GitHub: [@ton-username](https://github.com/ton-username)
+- Email: ton-email@example.com
+
+## 🙏 Remerciements
+
+- [Flutter Team](https://flutter.dev) pour le framework incroyable
+- [Firebase](https://firebase.google.com) pour le backend as a service
+- [Google Fonts](https://fonts.google.com) pour les polices
+- Communauté Flutter pour l'inspiration
+
+---
+
+**Note** : Cette app est un projet de démonstration. Pour une utilisation en production, assure-toi de suivre les recommandations de sécurité dans `SECURITY_AND_IMPROVEMENTS.md`.

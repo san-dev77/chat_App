@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../../models/group_model.dart';
 import '../../../../providers/theme_provider.dart';
 import '../../../../services/group_service.dart';
@@ -112,46 +113,123 @@ class GroupTile extends StatelessWidget {
                               ],
                             ),
                             const SizedBox(height: 6),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    group.lastMessage,
-                                    style: GoogleFonts.inter(
-                                      fontSize: 14,
-                                      height: 1.3,
-                                      color: unreadCount > 0
-                                          ? ThemeColors.textPrimary(isDark)
-                                          : ThemeColors.textSecondary(isDark),
-                                      fontWeight: unreadCount > 0
-                                          ? FontWeight.w600
-                                          : FontWeight.normal,
+                            // Récupérer le dernier message visible en temps réel
+                            StreamBuilder<QuerySnapshot>(
+                              stream: FirebaseFirestore.instance
+                                  .collection('groupMessages')
+                                  .where('groupId', isEqualTo: group.id)
+                                  .snapshots(),
+                              builder: (context, messagesSnapshot) {
+                                String lastMessageText = '';
+                                String? lastMessageId;
+
+                                if (messagesSnapshot.hasData &&
+                                    messagesSnapshot.data!.docs.isNotEmpty) {
+                                  // Filtrer les messages non supprimés et non masqués
+                                  print(
+                                      '🔍 GroupTile ${group.id} - Total messages: ${messagesSnapshot.data!.docs.length}');
+
+                                  final visibleMessages =
+                                      messagesSnapshot.data!.docs.where((doc) {
+                                    final data =
+                                        doc.data() as Map<String, dynamic>;
+                                    final deletedBy = data['deletedBy']
+                                        as String?; // C'est un String, pas une List
+                                    final hiddenBy = (data['hiddenBy'] as List?)
+                                            ?.cast<String>() ??
+                                        [];
+                                    print(
+                                        '   Msg ${doc.id.substring(0, 8)}: deletedBy=$deletedBy, hiddenBy=$hiddenBy');
+                                    final isVisible = (deletedBy == null) &&
+                                        !hiddenBy.contains(currentUserId);
+                                    if (!isVisible) print('   ❌ Filtré');
+                                    return isVisible;
+                                  }).toList()
+                                        ..sort((a, b) {
+                                          final dataA =
+                                              a.data() as Map<String, dynamic>;
+                                          final dataB =
+                                              b.data() as Map<String, dynamic>;
+                                          final timestampA =
+                                              (dataA['timestamp'] as Timestamp?)
+                                                      ?.toDate() ??
+                                                  DateTime.now();
+                                          final timestampB =
+                                              (dataB['timestamp'] as Timestamp?)
+                                                      ?.toDate() ??
+                                                  DateTime.now();
+                                          return timestampB.compareTo(
+                                              timestampA); // Tri décroissant
+                                        });
+
+                                  if (visibleMessages.isNotEmpty) {
+                                    final lastMsgData = visibleMessages.first
+                                        .data() as Map<String, dynamic>;
+                                    final messageType =
+                                        lastMsgData['type'] ?? 'text';
+                                    lastMessageText = messageType == 'viewOnce'
+                                        ? '🔒 Photo en vue unique'
+                                        : (lastMsgData['text'] ?? '');
+                                    lastMessageId = visibleMessages.first.id;
+                                  } else {
+                                    lastMessageText = 'Aucun message';
+                                  }
+                                } else {
+                                  // Fallback sur le groupe si pas de données du stream
+                                  lastMessageText = group.lastMessage.isNotEmpty
+                                      ? group.lastMessage
+                                      : 'Aucun message';
+                                  lastMessageId = group.lastMessageId;
+                                }
+
+                                return Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        lastMessageText,
+                                        style: GoogleFonts.inter(
+                                          fontSize: 14,
+                                          height: 1.3,
+                                          color: unreadCount > 0
+                                              ? ThemeColors.textPrimary(isDark)
+                                              : ThemeColors.textSecondary(
+                                                  isDark),
+                                          fontWeight: unreadCount > 0
+                                              ? FontWeight.w600
+                                              : FontWeight.normal,
+                                          fontStyle:
+                                              lastMessageText == 'Aucun message'
+                                                  ? FontStyle.italic
+                                                  : FontStyle.normal,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
                                     ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                                if (group.lastMessageId != null)
-                                  StreamBuilder<bool>(
-                                    stream: GroupService()
-                                        .isGroupMessagePending(
-                                            group.lastMessageId!),
-                                    builder: (context, snapshot) {
-                                      final isPending = snapshot.data ?? false;
-                                      if (isPending) {
-                                        return const Padding(
-                                          padding: EdgeInsets.only(left: 6),
-                                          child: Icon(
-                                            Icons.schedule_rounded,
-                                            size: 16,
-                                            color: Colors.orange,
-                                          ),
-                                        );
-                                      }
-                                      return const SizedBox.shrink();
-                                    },
-                                  ),
-                              ],
+                                    if (lastMessageId != null)
+                                      StreamBuilder<bool>(
+                                        stream: GroupService()
+                                            .isGroupMessagePending(
+                                                lastMessageId),
+                                        builder: (context, snapshot) {
+                                          final isPending =
+                                              snapshot.data ?? false;
+                                          if (isPending) {
+                                            return const Padding(
+                                              padding: EdgeInsets.only(left: 6),
+                                              child: Icon(
+                                                Icons.schedule_rounded,
+                                                size: 16,
+                                                color: Colors.orange,
+                                              ),
+                                            );
+                                          }
+                                          return const SizedBox.shrink();
+                                        },
+                                      ),
+                                  ],
+                                );
+                              },
                             ),
                           ],
                         ),

@@ -185,12 +185,13 @@ service cloud.firestore {
       // Les membres peuvent créer des messages
       allow create: if request.auth != null;
       // L'expéditeur peut modifier/supprimer ses messages
-      // OU n'importe quel membre peut modifier les champs 'reactions', 'readBy', 'deletedBy', 'deletedAt'
+      // OU n'importe quel membre peut modifier les champs 'reactions', 'readBy', 'hiddenBy', 'deletedBy', 'deletedAt'
       allow update: if request.auth != null && 
         (request.auth.uid == resource.data.senderId ||
          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])) ||
          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readBy'])) ||
          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions', 'readBy'])) ||
+         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hiddenBy'])) ||
          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deletedBy', 'deletedAt'])));
       allow delete: if request.auth != null && 
         request.auth.uid == resource.data.senderId;

@@ -54,6 +54,29 @@ class VoiceConversationService {
     return snapshot.docs.length;
   }
 
+  // Stream du nombre de messages vocaux non supprimés dans la conversation
+  Stream<int> getVoiceMessageCountStream(String conversationId,
+      {String? userId}) {
+    return _firestore
+        .collection('voiceMessages')
+        .where('conversationId', isEqualTo: conversationId)
+        .snapshots()
+        .map((snapshot) {
+      // Filtrer les messages supprimés et masqués
+      final validMessages = snapshot.docs
+          .map((doc) => VoiceMessageModel.fromFirestore(doc))
+          .where((msg) {
+        // Exclure les messages supprimés
+        if (msg.isDeleted) return false;
+        // Exclure les messages masqués pour cet utilisateur
+        if (userId != null && msg.isHiddenFor(userId)) return false;
+        return true;
+      }).toList();
+
+      return validMessages.length;
+    });
+  }
+
   // Envoyer un message vocal
   Future<bool> sendVoiceMessage({
     required String conversationId,

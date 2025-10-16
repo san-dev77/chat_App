@@ -9,16 +9,26 @@ class DotPatternPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    // Peinture avec glow
+    final glowPaint = Paint()
+      ..color = (isDark ? Colors.white : Colors.black)
+          .withOpacity(isDark ? 0.08 : 0.05)
+      ..style = PaintingStyle.fill
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
+
     final paint = Paint()
       ..color = (isDark ? Colors.white : Colors.black)
-          .withOpacity(isDark ? 0.12 : 0.08)
+          .withOpacity(isDark ? 0.18 : 0.12)
       ..style = PaintingStyle.fill;
 
-    const spacing = 25.0;
-    const radius = 3.0;
+    const spacing = 30.0;
+    const radius = 3.5;
 
     for (double x = 0; x < size.width; x += spacing) {
       for (double y = 0; y < size.height; y += spacing) {
+        // Glow
+        canvas.drawCircle(Offset(x, y), radius + 2, glowPaint);
+        // Point principal
         canvas.drawCircle(Offset(x, y), radius, paint);
       }
     }
@@ -37,21 +47,30 @@ class LinePatternPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    final glowPaint = Paint()
+      ..color = (isDark ? Colors.white : Colors.black)
+          .withOpacity(isDark ? 0.06 : 0.04)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.0
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2);
+
     final paint = Paint()
       ..color = (isDark ? Colors.white : Colors.black)
-          .withOpacity(isDark ? 0.10 : 0.06)
+          .withOpacity(isDark ? 0.15 : 0.10)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.0;
+      ..strokeWidth = 1.5;
 
-    const spacing = 35.0;
+    const spacing = 40.0;
 
     // Lignes verticales
     for (double x = 0; x < size.width; x += spacing) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), glowPaint);
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
     }
 
     // Lignes horizontales
     for (double y = 0; y < size.height; y += spacing) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), glowPaint);
       canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
     }
   }
@@ -77,11 +96,14 @@ class WavePatternPainter extends CustomPainter {
 
     const waveHeight = 18.0;
     const waveLength = 50.0;
-    const numberOfWaves = 12;
+    const waveSpacing = 40.0;
+
+    // Calculer le nombre de vagues nécessaire pour couvrir toute la hauteur
+    final numberOfWaves = (size.height / waveSpacing).ceil() + 2;
 
     for (int i = 0; i < numberOfWaves; i++) {
       final path = Path();
-      final yOffset = i * 40.0;
+      final yOffset = i * waveSpacing;
       path.moveTo(0, yOffset);
 
       for (double x = 0; x <= size.width; x += 5) {

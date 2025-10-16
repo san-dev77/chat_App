@@ -229,7 +229,7 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
-  void _deleteSelectedMessages() {
+  void _deleteSelectedMessages() async {
     final currentUser = context.read<AuthProvider>().currentUser;
     if (currentUser == null) return;
 
@@ -238,7 +238,30 @@ class _ChatScreenState extends State<ChatScreen> {
     final scaffoldMessenger = ScaffoldMessenger.of(context);
     final isDark = context.read<ThemeProvider>().isDarkMode;
 
+    // Vérifier si tous les messages sélectionnés sont envoyés par l'utilisateur actuel
+    bool canDeleteForEveryone = true;
+    try {
+      for (final messageId in messageIds) {
+        final doc = await FirebaseFirestore.instance
+            .collection('messages')
+            .doc(messageId)
+            .get();
+        if (doc.exists) {
+          final msg = MessageModel.fromFirestore(doc);
+          if (msg.senderId != currentUser.uid) {
+            canDeleteForEveryone = false;
+            break;
+          }
+        }
+      }
+    } catch (e) {
+      print('Erreur vérification messages: $e');
+      canDeleteForEveryone = false;
+    }
+
     bool deleteForEveryone = false;
+
+    if (!mounted) return;
 
     showDialog(
       context: context,
@@ -326,55 +349,57 @@ class _ChatScreenState extends State<ChatScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  if (canDeleteForEveryone) ...[
+                    const SizedBox(width: 10),
 
-                  // Option 2: Supprimer pour tout le monde
-                  GestureDetector(
-                    onTap: () => setState(() => deleteForEveryone = true),
-                    child: Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: deleteForEveryone
-                            ? Colors.red.withOpacity(0.1)
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
+                    // Option 2: Supprimer pour tout le monde (seulement si tous les messages sont de moi)
+                    GestureDetector(
+                      onTap: () => setState(() => deleteForEveryone = true),
+                      child: Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
                           color: deleteForEveryone
-                              ? Colors.red
-                              : (isDark
-                                  ? AppColors.slate700
-                                  : AppColors.slate300),
-                          width: deleteForEveryone ? 2 : 1,
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            deleteForEveryone
-                                ? Icons.radio_button_checked
-                                : Icons.radio_button_unchecked,
+                              ? Colors.red.withOpacity(0.1)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
                             color: deleteForEveryone
                                 ? Colors.red
-                                : ThemeColors.textSecondary(isDark),
-                            size: 20,
+                                : (isDark
+                                    ? AppColors.slate700
+                                    : AppColors.slate300),
+                            width: deleteForEveryone ? 2 : 1,
                           ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              'Supprimer pour tout le monde',
-                              style: GoogleFonts.inter(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 13,
-                                color: deleteForEveryone
-                                    ? Colors.red
-                                    : ThemeColors.textPrimary(isDark),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              deleteForEveryone
+                                  ? Icons.radio_button_checked
+                                  : Icons.radio_button_unchecked,
+                              color: deleteForEveryone
+                                  ? Colors.red
+                                  : ThemeColors.textSecondary(isDark),
+                              size: 20,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'Supprimer pour tout le monde',
+                                style: GoogleFonts.inter(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 13,
+                                  color: deleteForEveryone
+                                      ? Colors.red
+                                      : ThemeColors.textPrimary(isDark),
+                                ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ],
               ),
               actions: [
@@ -563,14 +588,36 @@ class _ChatScreenState extends State<ChatScreen> {
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: isDark
-                        ? [DarkColors.surface, DarkColors.background]
-                        : [Colors.white, AppColors.slate50],
+                        ? [
+                            DarkColors.surface,
+                            DarkColors.surface.withBlue(25),
+                          ]
+                        : [
+                            Colors.white,
+                            BrandColors.blueElectric.withOpacity(0.03),
+                          ],
+                  ),
+                  border: Border(
+                    bottom: BorderSide(
+                      color: isDark
+                          ? Colors.white.withOpacity(0.08)
+                          : AppColors.slate200,
+                      width: 1.5,
+                    ),
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(isDark ? 0.3 : 0.05),
-                      blurRadius: 10,
-                      offset: const Offset(0, 2),
+                      color: isDark
+                          ? Colors.black.withOpacity(0.4)
+                          : AppColors.slate900.withOpacity(0.06),
+                      blurRadius: 15,
+                      spreadRadius: 1,
+                      offset: const Offset(0, 3),
+                    ),
+                    BoxShadow(
+                      color: Colors.black.withOpacity(isDark ? 0.2 : 0.03),
+                      blurRadius: 8,
+                      offset: const Offset(0, 1),
                     ),
                   ],
                 ),
@@ -600,13 +647,39 @@ class _ChatScreenState extends State<ChatScreen> {
                                 stream: _chatService
                                     .getMessages(widget.conversationId),
                                 builder: (context, msgSnapshot) {
-                                  return IconButton(
-                                    icon: Icon(Icons.copy,
-                                        color: ThemeColors.textPrimary(isDark)),
-                                    onPressed: msgSnapshot.hasData
-                                        ? () => _copySelectedMessages(
-                                            msgSnapshot.data!)
-                                        : null,
+                                  // Vérifier si un seul message est sélectionné et qu'il est de l'autre utilisateur
+                                  final canReact = _selectedMessages.length ==
+                                          1 &&
+                                      msgSnapshot.hasData &&
+                                      msgSnapshot.data!.any((msg) =>
+                                          _selectedMessages.contains(msg.id) &&
+                                          msg.senderId != currentUser.uid);
+
+                                  return Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      // Bouton réaction rapide (uniquement si 1 message de l'autre user)
+                                      if (canReact)
+                                        IconButton(
+                                          icon: Icon(
+                                              Icons.add_reaction_outlined,
+                                              color: BrandColors.blueElectric),
+                                          onPressed: () {
+                                            final selectedId =
+                                                _selectedMessages.first;
+                                            _showReactionSelector(selectedId);
+                                          },
+                                        ),
+                                      IconButton(
+                                        icon: Icon(Icons.copy,
+                                            color: ThemeColors.textPrimary(
+                                                isDark)),
+                                        onPressed: msgSnapshot.hasData
+                                            ? () => _copySelectedMessages(
+                                                msgSnapshot.data!)
+                                            : null,
+                                      ),
+                                    ],
                                   );
                                 },
                               ),
@@ -1116,13 +1189,36 @@ class _ChatScreenState extends State<ChatScreen> {
                 // Input style WhatsApp
                 Container(
                   decoration: BoxDecoration(
-                    color: isDark ? DarkColors.surface : Colors.white,
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: isDark
+                          ? [
+                              DarkColors.surface,
+                              DarkColors.surface.withBlue(20),
+                            ]
+                          : [
+                              Colors.white,
+                              AppColors.slate50,
+                            ],
+                    ),
                     border: Border(
                       top: BorderSide(
-                        color: isDark ? AppColors.slate800 : AppColors.slate200,
-                        width: 1,
+                        color: isDark
+                            ? Colors.white.withOpacity(0.08)
+                            : AppColors.slate200,
+                        width: 1.5,
                       ),
                     ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: isDark
+                            ? Colors.black.withOpacity(0.3)
+                            : AppColors.slate900.withOpacity(0.05),
+                        blurRadius: 10,
+                        offset: const Offset(0, -2),
+                      ),
+                    ],
                   ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -1144,16 +1240,37 @@ class _ChatScreenState extends State<ChatScreen> {
                                   constraints:
                                       const BoxConstraints(maxHeight: 100),
                                   decoration: BoxDecoration(
-                                    color: isDark
-                                        ? DarkColors.surfaceLight
-                                        : Colors.white,
-                                    borderRadius: BorderRadius.circular(24),
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                      colors: isDark
+                                          ? [
+                                              DarkColors.surfaceLight,
+                                              DarkColors.surfaceLight
+                                                  .withBlue(15),
+                                            ]
+                                          : [
+                                              Colors.white,
+                                              AppColors.slate50,
+                                            ],
+                                    ),
+                                    borderRadius: BorderRadius.circular(26),
                                     border: Border.all(
                                       color: isDark
-                                          ? Colors.white.withOpacity(0.1)
+                                          ? Colors.white.withOpacity(0.12)
                                           : AppColors.slate300,
-                                      width: 1.5,
+                                      width: 1.8,
                                     ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: isDark
+                                            ? Colors.black.withOpacity(0.3)
+                                            : AppColors.slate900
+                                                .withOpacity(0.06),
+                                        blurRadius: 8,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
                                   ),
                                   child: Row(
                                     children: [
@@ -1214,46 +1331,85 @@ class _ChatScreenState extends State<ChatScreen> {
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 8),
-                              // Bouton send
-                              Container(
-                                width: 46,
-                                height: 46,
-                                decoration: BoxDecoration(
-                                  gradient: _hasText
-                                      ? BrandColors.mainGradient
-                                      : null,
-                                  color: !_hasText
-                                      ? (isDark
-                                          ? AppColors.slate700
-                                          : AppColors.slate300)
-                                      : null,
-                                  shape: BoxShape.circle,
-                                  boxShadow: _hasText
-                                      ? [
-                                          BoxShadow(
-                                            color: BrandColors.blueElectric
-                                                .withOpacity(0.4),
-                                            blurRadius: 8,
-                                            offset: const Offset(0, 2),
+                              const SizedBox(width: 10),
+                              // Bouton send amélioré
+                              TweenAnimationBuilder<double>(
+                                duration: const Duration(milliseconds: 300),
+                                tween: Tween(
+                                    begin: 0.0, end: _hasText ? 1.0 : 0.0),
+                                curve: Curves.easeOutCubic,
+                                builder: (context, value, child) {
+                                  return Transform.scale(
+                                    scale: 0.9 + (0.1 * value),
+                                    child: Container(
+                                      width: 50,
+                                      height: 50,
+                                      decoration: BoxDecoration(
+                                        gradient: _hasText
+                                            ? LinearGradient(
+                                                colors: [
+                                                  BrandColors.blueElectric,
+                                                  BrandColors.blueRoyal,
+                                                ],
+                                                begin: Alignment.topLeft,
+                                                end: Alignment.bottomRight,
+                                              )
+                                            : null,
+                                        color: !_hasText
+                                            ? (isDark
+                                                ? AppColors.slate700
+                                                : AppColors.slate300)
+                                            : null,
+                                        shape: BoxShape.circle,
+                                        boxShadow: _hasText
+                                            ? [
+                                                BoxShadow(
+                                                  color: BrandColors
+                                                      .blueElectric
+                                                      .withOpacity(0.5),
+                                                  blurRadius: 12,
+                                                  spreadRadius: 1,
+                                                  offset: const Offset(0, 3),
+                                                ),
+                                                BoxShadow(
+                                                  color: BrandColors.blueRoyal
+                                                      .withOpacity(0.3),
+                                                  blurRadius: 20,
+                                                  spreadRadius: 2,
+                                                  offset: const Offset(0, 6),
+                                                ),
+                                              ]
+                                            : [
+                                                BoxShadow(
+                                                  color: Colors.black
+                                                      .withOpacity(0.1),
+                                                  blurRadius: 4,
+                                                  offset: const Offset(0, 2),
+                                                ),
+                                              ],
+                                      ),
+                                      child: Material(
+                                        color: Colors.transparent,
+                                        child: InkWell(
+                                          onTap: _hasText ? _sendMessage : null,
+                                          borderRadius:
+                                              BorderRadius.circular(25),
+                                          child: Center(
+                                            child: Icon(
+                                              Icons.send_rounded,
+                                              color: _hasText
+                                                  ? Colors.white
+                                                  : (isDark
+                                                      ? Colors.white54
+                                                      : AppColors.slate500),
+                                              size: 22,
+                                            ),
                                           ),
-                                        ]
-                                      : [],
-                                ),
-                                child: Material(
-                                  color: Colors.transparent,
-                                  child: InkWell(
-                                    onTap: _hasText ? _sendMessage : null,
-                                    borderRadius: BorderRadius.circular(23),
-                                    child: const Center(
-                                      child: Icon(
-                                        Icons.send_rounded,
-                                        color: Colors.white,
-                                        size: 20,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                ),
+                                  );
+                                },
                               ),
                             ],
                           ),
@@ -1326,82 +1482,108 @@ class _ChatScreenState extends State<ChatScreen> {
     return 30;
   }
 
-  Widget _buildQuotedMessage(
-      String quotedText, String quotedSenderId, bool isMe, bool isDark) {
-    return Container(
-      width: double.infinity, // Pleine largeur
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: isMe
-            ? Colors.white.withOpacity(0.15)
-            : (isDark
-                ? Colors.white.withOpacity(0.05)
-                : AppColors.slate200.withOpacity(0.5)),
-        borderRadius: BorderRadius.circular(10),
-        border: Border(
-          left: BorderSide(
-            color: isMe ? Colors.white : BrandColors.blueElectric,
-            width: 4,
+  Widget _buildQuotedMessage(String replyToId, String quotedText,
+      String quotedSenderId, bool isMe, bool isDark) {
+    return StreamBuilder<DocumentSnapshot>(
+      stream: FirebaseFirestore.instance
+          .collection('messages')
+          .doc(replyToId)
+          .snapshots(),
+      builder: (context, messageSnapshot) {
+        // Vérifier si le message original existe et s'il est supprimé
+        bool isOriginalDeleted = false;
+        final currentUserId = context.read<AuthProvider>().currentUser!.uid;
+
+        if (messageSnapshot.hasData && messageSnapshot.data!.exists) {
+          final originalMsg = MessageModel.fromFirestore(messageSnapshot.data!);
+          // Vérifier si supprimé pour tout le monde OU masqué pour l'utilisateur actuel
+          isOriginalDeleted =
+              originalMsg.isDeleted || originalMsg.isHiddenFor(currentUserId);
+        } else {
+          // Si le message n'existe plus
+          isOriginalDeleted = true;
+        }
+
+        final displayText = isOriginalDeleted ? 'Message supprimé' : quotedText;
+
+        return Container(
+          width: double.infinity,
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: isMe
+                ? Colors.white.withOpacity(0.15)
+                : (isDark
+                    ? Colors.white.withOpacity(0.05)
+                    : AppColors.slate200.withOpacity(0.5)),
+            borderRadius: BorderRadius.circular(10),
+            border: Border(
+              left: BorderSide(
+                color: isMe ? Colors.white : BrandColors.blueElectric,
+                width: 4,
+              ),
+            ),
           ),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          StreamBuilder<DocumentSnapshot>(
-            stream: FirebaseFirestore.instance
-                .collection('users')
-                .doc(quotedSenderId)
-                .snapshots(),
-            builder: (context, snapshot) {
-              if (!snapshot.hasData) {
-                return Text(
-                  '...',
-                  style: GoogleFonts.inter(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: isMe
-                        ? Colors.white.withOpacity(0.9)
-                        : BrandColors.blueElectric,
-                  ),
-                );
-              }
-              final user = UserModel.fromFirestore(snapshot.data!);
-              final currentUserId =
-                  context.read<AuthProvider>().currentUser!.uid;
-              return Text(
-                quotedSenderId == currentUserId ? 'Vous' : user.username,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              StreamBuilder<DocumentSnapshot>(
+                stream: FirebaseFirestore.instance
+                    .collection('users')
+                    .doc(quotedSenderId)
+                    .snapshots(),
+                builder: (context, snapshot) {
+                  if (!snapshot.hasData) {
+                    return Text(
+                      '...',
+                      style: GoogleFonts.inter(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: isMe
+                            ? Colors.white.withOpacity(0.9)
+                            : BrandColors.blueElectric,
+                      ),
+                    );
+                  }
+                  final user = UserModel.fromFirestore(snapshot.data!);
+                  final currentUserId =
+                      context.read<AuthProvider>().currentUser!.uid;
+                  return Text(
+                    quotedSenderId == currentUserId ? 'Vous' : user.username,
+                    style: GoogleFonts.inter(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: isMe
+                          ? Colors.white.withOpacity(0.9)
+                          : BrandColors.blueElectric,
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 4),
+              Text(
+                displayText.length > 150
+                    ? '${displayText.substring(0, 150)}...'
+                    : displayText,
                 style: GoogleFonts.inter(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
                   color: isMe
                       ? Colors.white.withOpacity(0.9)
-                      : BrandColors.blueElectric,
+                      : (isDark
+                          ? Colors.white.withOpacity(0.8)
+                          : AppColors.slate800),
+                  height: 1.3,
+                  fontStyle:
+                      isOriginalDeleted ? FontStyle.italic : FontStyle.normal,
                 ),
-              );
-            },
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
           ),
-          const SizedBox(height: 4),
-          Text(
-            quotedText.length > 150
-                ? '${quotedText.substring(0, 150)}...'
-                : quotedText,
-            style: GoogleFonts.inter(
-              fontSize: 13,
-              color: isMe
-                  ? Colors.white.withOpacity(0.9)
-                  : (isDark
-                      ? Colors.white.withOpacity(0.8)
-                      : AppColors.slate800),
-              height: 1.3,
-            ),
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -1459,19 +1641,49 @@ class _ChatScreenState extends State<ChatScreen> {
                   },
                 ),
                 const SizedBox(height: 6),
-                Text(
-                  _replyingToMessage!.text.length > 120
-                      ? '${_replyingToMessage!.text.substring(0, 120)}...'
-                      : _replyingToMessage!.text,
-                  style: GoogleFonts.inter(
-                    fontSize: 14,
-                    color: isDark
-                        ? Colors.white.withOpacity(0.8)
-                        : AppColors.slate800,
-                    height: 1.3,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+                StreamBuilder<DocumentSnapshot>(
+                  stream: FirebaseFirestore.instance
+                      .collection('messages')
+                      .doc(_replyingToMessage!.id)
+                      .snapshots(),
+                  builder: (context, messageSnapshot) {
+                    // Vérifier si le message original est supprimé
+                    String displayText = _replyingToMessage!.text;
+                    bool isDeleted = false;
+                    final currentUserId =
+                        context.read<AuthProvider>().currentUser!.uid;
+
+                    if (messageSnapshot.hasData &&
+                        messageSnapshot.data!.exists) {
+                      final originalMsg =
+                          MessageModel.fromFirestore(messageSnapshot.data!);
+                      if (originalMsg.isDeleted ||
+                          originalMsg.isHiddenFor(currentUserId)) {
+                        displayText = 'Message supprimé';
+                        isDeleted = true;
+                      }
+                    } else {
+                      displayText = 'Message supprimé';
+                      isDeleted = true;
+                    }
+
+                    return Text(
+                      displayText.length > 120
+                          ? '${displayText.substring(0, 120)}...'
+                          : displayText,
+                      style: GoogleFonts.inter(
+                        fontSize: 14,
+                        color: isDark
+                            ? Colors.white.withOpacity(0.8)
+                            : AppColors.slate800,
+                        height: 1.3,
+                        fontStyle:
+                            isDeleted ? FontStyle.italic : FontStyle.normal,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    );
+                  },
                 ),
               ],
             ),
@@ -1656,7 +1868,7 @@ class _ChatScreenState extends State<ChatScreen> {
     final currentUser = context.read<AuthProvider>().currentUser!;
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.only(bottom: 6),
       child: Column(
         crossAxisAlignment:
             isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
@@ -1677,7 +1889,10 @@ class _ChatScreenState extends State<ChatScreen> {
                     shape: const CircleBorder(),
                   ),
                 ),
-              Flexible(
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: MediaQuery.of(context).size.width * 0.7,
+                ),
                 child: GestureDetector(
                   onLongPress: () => _toggleMessageSelection(message.id),
                   onTap: _isSelectionMode
@@ -1706,53 +1921,70 @@ class _ChatScreenState extends State<ChatScreen> {
                               )
                             : Container(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 18, vertical: 14),
+                                    horizontal: 12, vertical: 8),
                                 decoration: BoxDecoration(
-                                  gradient: isMe
-                                      ? LinearGradient(
-                                          begin: Alignment.topLeft,
-                                          end: Alignment.bottomRight,
-                                          colors: [
-                                            BrandColors.bluePrimary,
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                    colors: isMe
+                                        ? [
+                                            BrandColors.blueElectric,
                                             BrandColors.blueRoyal,
-                                          ],
-                                        )
-                                      : null,
-                                  color: isMe
-                                      ? null
-                                      : (isDark
-                                          ? DarkColors.surfaceLight
-                                          : Colors.white),
+                                          ]
+                                        : (isDark
+                                            ? [
+                                                DarkColors.surfaceLight,
+                                                DarkColors.surfaceLight
+                                                    .withBlue(20),
+                                              ]
+                                            : [
+                                                const Color(0xFFFAFAFA),
+                                                const Color(0xFFF1F5F9),
+                                              ]),
+                                  ),
                                   borderRadius: BorderRadius.only(
-                                    topLeft: const Radius.circular(22),
-                                    topRight: const Radius.circular(22),
-                                    bottomLeft: Radius.circular(isMe ? 22 : 6),
-                                    bottomRight: Radius.circular(isMe ? 6 : 22),
+                                    topLeft: const Radius.circular(24),
+                                    topRight: const Radius.circular(24),
+                                    bottomLeft: Radius.circular(isMe ? 24 : 8),
+                                    bottomRight: Radius.circular(isMe ? 8 : 24),
                                   ),
                                   border: isSelected
                                       ? Border.all(
                                           color: BrandColors.blueElectric,
                                           width: 3,
                                         )
-                                      : (!isMe
-                                          ? Border.all(
-                                              color: isDark
+                                      : Border.all(
+                                          color: isMe
+                                              ? Colors.white.withOpacity(0.25)
+                                              : (isDark
                                                   ? Colors.white
-                                                      .withOpacity(0.1)
-                                                  : AppColors.slate300,
-                                              width: 1.5)
-                                          : null),
+                                                      .withOpacity(0.12)
+                                                  : AppColors.slate300),
+                                          width: 1.5,
+                                        ),
                                   boxShadow: [
                                     BoxShadow(
                                       color: isMe
-                                          ? BrandColors.bluePrimary
-                                              .withOpacity(0.4)
+                                          ? BrandColors.blueElectric
+                                              .withOpacity(0.35)
                                           : (isDark
-                                              ? Colors.black.withOpacity(0.3)
+                                              ? Colors.black.withOpacity(0.4)
                                               : AppColors.slate900
-                                                  .withOpacity(0.12)),
-                                      blurRadius: isMe ? 12 : 10,
-                                      offset: const Offset(0, 4),
+                                                  .withOpacity(0.1)),
+                                      blurRadius: isMe ? 16 : 12,
+                                      spreadRadius: isMe ? 1 : 0,
+                                      offset: const Offset(0, 5),
+                                    ),
+                                    BoxShadow(
+                                      color: isMe
+                                          ? BrandColors.blueRoyal
+                                              .withOpacity(0.2)
+                                          : (isDark
+                                              ? Colors.black.withOpacity(0.2)
+                                              : AppColors.slate900
+                                                  .withOpacity(0.05)),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 2),
                                     ),
                                   ],
                                 ),
@@ -1764,6 +1996,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                     if (message.replyToId != null &&
                                         !message.isDeleted)
                                       _buildQuotedMessage(
+                                        message.replyToId!,
                                         message.replyToText ?? '',
                                         message.replyToSenderId ?? '',
                                         isMe,
@@ -1827,11 +2060,13 @@ class _ChatScreenState extends State<ChatScreen> {
                                               ? Colors.white
                                               : (isDark
                                                   ? Colors.white
-                                                  : AppColors.slate900),
-                                          fontSize: 15.5,
-                                          height: 1.5,
-                                          fontWeight: FontWeight.w400,
-                                          letterSpacing: 0.1,
+                                                      .withOpacity(0.95)
+                                                  : const Color(
+                                                      0xFF0F172A)), // Slate 900 très foncé
+                                          fontSize: 15,
+                                          height: 1.4,
+                                          fontWeight: FontWeight.w500,
+                                          letterSpacing: 0.0,
                                         ),
                                         isDark: isDark,
                                         isMe: isMe,
@@ -1878,30 +2113,6 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                 ),
               ),
-              // Avatar de l'utilisateur actuel pour ses propres messages
-              if (isMe && !_isSelectionMode)
-                StreamBuilder<DocumentSnapshot>(
-                  stream: FirebaseFirestore.instance
-                      .collection('users')
-                      .doc(currentUser.uid)
-                      .snapshots(),
-                  builder: (context, userSnapshot) {
-                    if (!userSnapshot.hasData) {
-                      return const SizedBox(width: 36, height: 36);
-                    }
-                    final userData =
-                        UserModel.fromFirestore(userSnapshot.data!);
-
-                    return Padding(
-                      padding: const EdgeInsets.only(left: 8, bottom: 2),
-                      child: UserAvatar(
-                        user: userData,
-                        size: 36,
-                        showOnlineIndicator: false,
-                      ),
-                    );
-                  },
-                ),
               // Checkbox de sélection (à droite pour mes messages)
               if (isMe && _isSelectionMode)
                 Container(
@@ -1986,47 +2197,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     ],
                   ),
                 ),
-                // Bouton Réagir à côté (seulement si pas de réactions)
-                if (!_isSelectionMode &&
-                    !isMe &&
-                    message.reactions.isEmpty) ...[
-                  const SizedBox(width: 6),
-                  GestureDetector(
-                    onTap: () => _showReactionSelector(message.id),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: BrandColors.blueElectric.withOpacity(0.15),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: BrandColors.blueElectric.withOpacity(0.3),
-                          width: 1,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.add_reaction_outlined,
-                            size: 13,
-                            color: BrandColors.blueElectric,
-                          ),
-                          const SizedBox(width: 3),
-                          Text(
-                            'Réagir',
-                            style: GoogleFonts.inter(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
-                              color: BrandColors.blueElectric,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-                // Afficher les réactions à la place du bouton Réagir (sauf si supprimé)
+                // Afficher les réactions (sauf si supprimé)
                 if (!message.isDeleted && message.reactions.isNotEmpty) ...[
                   const SizedBox(width: 6),
                   ReactionDisplay(

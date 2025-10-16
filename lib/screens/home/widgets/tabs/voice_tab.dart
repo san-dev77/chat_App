@@ -28,12 +28,13 @@ class VoiceTab extends StatelessWidget {
     final dataCache = context.watch<DataCacheProvider>();
     final isOnline = context.watch<ConnectivityProvider>().isOnline;
 
-    if (!dataCache.isInitialized) {
+    final voiceConversations = dataCache.voiceConversations;
+
+    // Afficher le loader SEULEMENT au premier chargement (pas de données ET pas initialisé)
+    if (!dataCache.isInitialized && voiceConversations.isEmpty) {
       return Center(
           child: CircularProgressIndicator(color: BrandColors.blueElectric));
     }
-
-    final voiceConversations = dataCache.voiceConversations;
 
     if (!isOnline && voiceConversations.isEmpty) {
       return _buildOfflineView(isDark);

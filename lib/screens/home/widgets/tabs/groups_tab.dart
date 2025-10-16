@@ -27,12 +27,13 @@ class GroupsTab extends StatelessWidget {
     final dataCache = context.watch<DataCacheProvider>();
     final isOnline = context.watch<ConnectivityProvider>().isOnline;
 
-    if (!dataCache.isInitialized) {
+    final groups = dataCache.groups;
+
+    // Afficher le loader SEULEMENT au premier chargement (pas de données ET pas initialisé)
+    if (!dataCache.isInitialized && groups.isEmpty) {
       return Center(
           child: CircularProgressIndicator(color: BrandColors.blueElectric));
     }
-
-    final groups = dataCache.groups;
 
     if (!isOnline && groups.isEmpty) {
       return _buildOfflineView(isDark);

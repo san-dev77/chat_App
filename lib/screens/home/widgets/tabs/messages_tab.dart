@@ -29,12 +29,13 @@ class MessagesTab extends StatelessWidget {
     final dataCache = context.watch<DataCacheProvider>();
     final isOnline = context.watch<ConnectivityProvider>().isOnline;
 
-    if (!dataCache.isInitialized) {
+    final conversations = dataCache.conversations;
+
+    // Afficher le loader SEULEMENT au premier chargement (pas de données ET pas initialisé)
+    if (!dataCache.isInitialized && conversations.isEmpty) {
       return Center(
           child: CircularProgressIndicator(color: BrandColors.blueElectric));
     }
-
-    final conversations = dataCache.conversations;
 
     if (!isOnline && conversations.isEmpty) {
       return _buildOfflineView(isDark);
