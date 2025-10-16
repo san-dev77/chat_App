@@ -201,114 +201,222 @@ class _UsersListScreenState extends State<UsersListScreen> {
         children: [
           // Barre de recherche
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
             decoration: BoxDecoration(
-              color: isDark ? DarkColors.surface : Colors.white,
-              border: Border(
-                bottom: BorderSide(color: ThemeColors.border(isDark)),
+              gradient: LinearGradient(
+                colors: isDark
+                    ? [
+                        DarkColors.surface,
+                        DarkColors.surface.withBlue(30),
+                      ]
+                    : [
+                        Colors.white,
+                        BrandColors.blueElectric.withOpacity(0.02),
+                      ],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
               ),
+              border: Border(
+                bottom: BorderSide(
+                  color: isDark
+                      ? Colors.white.withOpacity(0.08)
+                      : AppColors.slate200,
+                  width: 1.5,
+                ),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: isDark
+                      ? Colors.black.withOpacity(0.3)
+                      : AppColors.slate900.withOpacity(0.05),
+                  blurRadius: 10,
+                  offset: const Offset(0, 2),
+                ),
+              ],
             ),
             child: Column(
               children: [
-                TextField(
-                  controller: _searchController,
-                  onChanged: (value) =>
-                      setState(() => _searchQuery = value.toLowerCase()),
-                  cursorColor: BrandColors.blueElectric,
-                  style: GoogleFonts.inter(
-                    color: isDark ? Colors.white : AppColors.slate900,
-                    fontSize: 15,
+                // Champ de recherche
+                Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(18),
+                    boxShadow: [
+                      BoxShadow(
+                        color: isDark
+                            ? Colors.black.withOpacity(0.4)
+                            : AppColors.slate900.withOpacity(0.08),
+                        blurRadius: 15,
+                        spreadRadius: 1,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
                   ),
-                  decoration: InputDecoration(
-                    hintText: 'Rechercher un utilisateur...',
-                    hintStyle: GoogleFonts.inter(
-                      color: isDark ? Colors.white54 : AppColors.slate500,
+                  child: TextField(
+                    controller: _searchController,
+                    onChanged: (value) =>
+                        setState(() => _searchQuery = value.toLowerCase()),
+                    cursorColor: BrandColors.blueElectric,
+                    style: GoogleFonts.inter(
+                      color: isDark ? Colors.white : AppColors.slate900,
                       fontSize: 15,
+                      fontWeight: FontWeight.w500,
                     ),
-                    prefixIcon: Icon(
-                      Icons.search,
-                      color: isDark ? Colors.white70 : AppColors.slate600,
-                      size: 22,
-                    ),
-                    suffixIcon: _searchQuery.isNotEmpty
-                        ? IconButton(
-                            icon: Icon(
-                              Icons.clear,
-                              color:
-                                  isDark ? Colors.white70 : AppColors.slate600,
-                            ),
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() => _searchQuery = '');
-                            },
-                          )
-                        : null,
-                    filled: true,
-                    fillColor: isDark ? DarkColors.surfaceLight : Colors.white,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide(
+                    decoration: InputDecoration(
+                      hintText: 'Rechercher un utilisateur...',
+                      hintStyle: GoogleFonts.inter(
                         color: isDark
-                            ? Colors.white.withOpacity(0.1)
-                            : AppColors.slate300,
-                        width: 1.5,
+                            ? Colors.white.withOpacity(0.4)
+                            : AppColors.slate500,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
                       ),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide(
-                        color: isDark
-                            ? Colors.white.withOpacity(0.1)
-                            : AppColors.slate300,
-                        width: 1.5,
+                      prefixIcon: Container(
+                        margin: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              BrandColors.blueElectric,
+                              BrandColors.blueRoyal,
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.search_rounded,
+                          color: Colors.white,
+                          size: 22,
+                        ),
                       ),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide(
-                        color: BrandColors.blueElectric,
-                        width: 2,
+                      suffixIcon: _searchQuery.isNotEmpty
+                          ? IconButton(
+                              icon: Container(
+                                padding: const EdgeInsets.all(6),
+                                decoration: BoxDecoration(
+                                  color: isDark
+                                      ? Colors.white.withOpacity(0.1)
+                                      : AppColors.slate200,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  Icons.clear,
+                                  color: isDark
+                                      ? Colors.white70
+                                      : AppColors.slate700,
+                                  size: 18,
+                                ),
+                              ),
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() => _searchQuery = '');
+                              },
+                            )
+                          : null,
+                      filled: true,
+                      fillColor:
+                          isDark ? DarkColors.surfaceLight : Colors.white,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(18),
+                        borderSide: BorderSide(
+                          color: isDark
+                              ? Colors.white.withOpacity(0.12)
+                              : AppColors.slate300,
+                          width: 2,
+                        ),
                       ),
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 14,
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(18),
+                        borderSide: BorderSide(
+                          color: isDark
+                              ? Colors.white.withOpacity(0.12)
+                              : AppColors.slate300,
+                          width: 2,
+                        ),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(18),
+                        borderSide: BorderSide(
+                          color: BrandColors.blueElectric,
+                          width: 2.5,
+                        ),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 16,
+                      ),
                     ),
                   ),
                 ),
                 if (_hasContactsPermission) ...[
-                  const SizedBox(height: 12),
-                  // Toggle Contacts / Découvrir
+                  const SizedBox(height: 16),
+                  // Toggle Contacts / Découvrir amélioré
                   Container(
                     decoration: BoxDecoration(
-                      color:
-                          isDark ? DarkColors.surfaceLight : AppColors.slate100,
-                      borderRadius: BorderRadius.circular(14),
+                      gradient: LinearGradient(
+                        colors: isDark
+                            ? [
+                                DarkColors.surfaceLight,
+                                DarkColors.surfaceLight.withBlue(20),
+                              ]
+                            : [
+                                AppColors.slate100,
+                                AppColors.slate50,
+                              ],
+                      ),
+                      borderRadius: BorderRadius.circular(16),
                       border: Border.all(
                         color: isDark
-                            ? Colors.white.withOpacity(0.1)
-                            : AppColors.slate200,
+                            ? Colors.white.withOpacity(0.12)
+                            : AppColors.slate300,
+                        width: 2,
                       ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: isDark
+                              ? Colors.black.withOpacity(0.3)
+                              : AppColors.slate900.withOpacity(0.06),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
                     ),
+                    padding: const EdgeInsets.all(4),
                     child: Row(
                       children: [
                         Expanded(
                           child: GestureDetector(
                             onTap: () => setState(() => _showAllUsers = false),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(vertical: 12),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 300),
+                              curve: Curves.easeOutCubic,
+                              padding: const EdgeInsets.symmetric(vertical: 14),
                               decoration: BoxDecoration(
-                                color: !_showAllUsers
-                                    ? BrandColors.blueElectric
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(12),
+                                gradient: !_showAllUsers
+                                    ? LinearGradient(
+                                        colors: [
+                                          BrandColors.blueElectric,
+                                          BrandColors.blueRoyal,
+                                        ],
+                                      )
+                                    : null,
+                                borderRadius: BorderRadius.circular(14),
+                                boxShadow: !_showAllUsers
+                                    ? [
+                                        BoxShadow(
+                                          color: BrandColors.blueElectric
+                                              .withOpacity(0.4),
+                                          blurRadius: 12,
+                                          spreadRadius: 1,
+                                          offset: const Offset(0, 3),
+                                        ),
+                                      ]
+                                    : null,
                               ),
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Icon(
-                                    Icons.contacts_outlined,
-                                    size: 18,
+                                    Icons.contacts_rounded,
+                                    size: 20,
                                     color: !_showAllUsers
                                         ? Colors.white
                                         : (isDark
@@ -321,8 +429,8 @@ class _UsersListScreenState extends State<UsersListScreen> {
                                     style: GoogleFonts.inter(
                                       fontSize: 14,
                                       fontWeight: !_showAllUsers
-                                          ? FontWeight.w600
-                                          : FontWeight.w500,
+                                          ? FontWeight.w700
+                                          : FontWeight.w600,
                                       color: !_showAllUsers
                                           ? Colors.white
                                           : (isDark
@@ -338,20 +446,38 @@ class _UsersListScreenState extends State<UsersListScreen> {
                         Expanded(
                           child: GestureDetector(
                             onTap: () => setState(() => _showAllUsers = true),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(vertical: 12),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 300),
+                              curve: Curves.easeOutCubic,
+                              padding: const EdgeInsets.symmetric(vertical: 14),
                               decoration: BoxDecoration(
-                                color: _showAllUsers
-                                    ? BrandColors.blueElectric
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(12),
+                                gradient: _showAllUsers
+                                    ? LinearGradient(
+                                        colors: [
+                                          BrandColors.blueElectric,
+                                          BrandColors.blueRoyal,
+                                        ],
+                                      )
+                                    : null,
+                                borderRadius: BorderRadius.circular(14),
+                                boxShadow: _showAllUsers
+                                    ? [
+                                        BoxShadow(
+                                          color: BrandColors.blueElectric
+                                              .withOpacity(0.4),
+                                          blurRadius: 12,
+                                          spreadRadius: 1,
+                                          offset: const Offset(0, 3),
+                                        ),
+                                      ]
+                                    : null,
                               ),
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Icon(
-                                    Icons.explore_outlined,
-                                    size: 18,
+                                    Icons.explore_rounded,
+                                    size: 20,
                                     color: _showAllUsers
                                         ? Colors.white
                                         : (isDark
@@ -364,8 +490,8 @@ class _UsersListScreenState extends State<UsersListScreen> {
                                     style: GoogleFonts.inter(
                                       fontSize: 14,
                                       fontWeight: _showAllUsers
-                                          ? FontWeight.w600
-                                          : FontWeight.w500,
+                                          ? FontWeight.w700
+                                          : FontWeight.w600,
                                       color: _showAllUsers
                                           ? Colors.white
                                           : (isDark
@@ -441,59 +567,134 @@ class _UsersListScreenState extends State<UsersListScreen> {
 
                 if (users.isEmpty) {
                   return Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          width: 100,
-                          height: 100,
-                          decoration: BoxDecoration(
-                            color: isDark
-                                ? DarkColors.surfaceLight
-                                : AppColors.slate100,
-                            borderRadius: BorderRadius.circular(50),
+                    child: TweenAnimationBuilder<double>(
+                      duration: const Duration(milliseconds: 600),
+                      tween: Tween(begin: 0.0, end: 1.0),
+                      curve: Curves.easeOutCubic,
+                      builder: (context, value, child) {
+                        return Transform.scale(
+                          scale: 0.8 + (0.2 * value),
+                          child: Opacity(
+                            opacity: value,
+                            child: child,
                           ),
-                          child: Center(
-                            child: Text(
-                              _showAllUsers ? '🌍' : '👥',
-                              style: const TextStyle(fontSize: 48),
+                        );
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.all(40),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            // Icône animée
+                            Container(
+                              width: 140,
+                              height: 140,
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: isDark
+                                      ? [
+                                          DarkColors.surfaceLight,
+                                          DarkColors.surfaceLight.withBlue(40),
+                                        ]
+                                      : [
+                                          AppColors.slate100,
+                                          BrandColors.blueElectric
+                                              .withOpacity(0.1),
+                                        ],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                ),
+                                borderRadius: BorderRadius.circular(70),
+                                border: Border.all(
+                                  color: isDark
+                                      ? Colors.white.withOpacity(0.1)
+                                      : AppColors.slate200,
+                                  width: 3,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: isDark
+                                        ? Colors.black.withOpacity(0.4)
+                                        : AppColors.slate900.withOpacity(0.08),
+                                    blurRadius: 20,
+                                    spreadRadius: 2,
+                                    offset: const Offset(0, 8),
+                                  ),
+                                ],
+                              ),
+                              child: Center(
+                                child: Text(
+                                  _searchQuery.isNotEmpty
+                                      ? '🔍'
+                                      : (_showAllUsers ? '🌍' : '👥'),
+                                  style: const TextStyle(fontSize: 64),
+                                ),
+                              ),
                             ),
-                          ),
+                            const SizedBox(height: 32),
+                            // Titre
+                            Text(
+                              _searchQuery.isNotEmpty
+                                  ? 'Aucun résultat'
+                                  : (_showAllUsers
+                                      ? 'Aucun utilisateur'
+                                      : 'Aucun contact'),
+                              style: GoogleFonts.poppins(
+                                fontSize: 24,
+                                fontWeight: FontWeight.w800,
+                                color:
+                                    isDark ? Colors.white : AppColors.slate900,
+                                letterSpacing: -0.5,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            // Description
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 12,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? DarkColors.surfaceLight
+                                    : AppColors.slate100,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: isDark
+                                      ? Colors.white.withOpacity(0.08)
+                                      : AppColors.slate200,
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: Text(
+                                _searchQuery.isNotEmpty
+                                    ? 'Essayez un autre nom ou @username'
+                                    : (_showAllUsers
+                                        ? 'Les nouveaux utilisateurs apparaîtront ici'
+                                        : 'Invitez vos contacts à rejoindre l\'app'),
+                                style: GoogleFonts.inter(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w500,
+                                  color: isDark
+                                      ? Colors.white.withOpacity(0.7)
+                                      : AppColors.slate700,
+                                  height: 1.5,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 24),
-                        Text(
-                          _searchQuery.isNotEmpty
-                              ? 'Aucun résultat'
-                              : (_showAllUsers
-                                  ? 'Aucun utilisateur'
-                                  : 'Aucun contact'),
-                          style: GoogleFonts.poppins(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w600,
-                            color: ThemeColors.textPrimary(isDark),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          _searchQuery.isNotEmpty
-                              ? 'Essayez un autre nom'
-                              : (_showAllUsers
-                                  ? 'Les utilisateurs apparaîtront ici'
-                                  : 'Invitez vos contacts à rejoindre'),
-                          style: GoogleFonts.inter(
-                            fontSize: 14,
-                            color: ThemeColors.textSecondary(isDark),
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
+                      ),
                     ),
                   );
                 }
 
                 return ListView.builder(
-                  padding: const EdgeInsets.all(16),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
                   itemCount: users.length,
+                  physics: const BouncingScrollPhysics(),
                   itemBuilder: (context, index) {
                     final user = users[index];
                     final isContact = _isInContacts(user);
@@ -571,207 +772,285 @@ class _UsersListScreenState extends State<UsersListScreen> {
   }
 
   Widget _buildUserCard(UserModel user, bool isDark, bool isContact) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: isDark ? DarkColors.surface : Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: isContact
-            ? Border.all(
-                color: BrandColors.blueElectric,
-                width: 2,
-              )
-            : Border.all(
-                color: isDark
-                    ? Colors.white.withOpacity(0.05)
-                    : AppColors.slate200,
-                width: 1,
-              ),
-        boxShadow: [
-          BoxShadow(
-            color: isContact
-                ? BrandColors.blueElectric.withOpacity(0.1)
-                : (isDark
-                    ? Colors.black.withOpacity(0.3)
-                    : AppColors.slate900.withOpacity(0.08)),
-            blurRadius: isContact ? 16 : 12,
-            spreadRadius: isContact ? 1 : 0,
-            offset: const Offset(0, 4),
+    return TweenAnimationBuilder<double>(
+      duration: const Duration(milliseconds: 300),
+      tween: Tween(begin: 0.0, end: 1.0),
+      builder: (context, value, child) {
+        return Transform.scale(
+          scale: 0.9 + (0.1 * value),
+          child: Opacity(
+            opacity: value,
+            child: child,
           ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: _isLoading ? null : () => _openChat(user),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                // Avatar avec bannière en fond
-                UserAvatar(
-                  user: user,
-                  size: 60,
-                  showOnlineIndicator: true,
-                ),
-                const SizedBox(width: 16),
-                // Informations
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        user.fullName,
-                                        style: GoogleFonts.poppins(
-                                          fontSize: 17,
-                                          fontWeight: FontWeight.w700,
-                                          color: isDark
-                                              ? Colors.white
-                                              : AppColors.slate900,
-                                          letterSpacing: -0.3,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
+        );
+      },
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 14),
+        decoration: BoxDecoration(
+          gradient: isContact
+              ? LinearGradient(
+                  colors: [
+                    isDark ? DarkColors.surface : Colors.white,
+                    isDark
+                        ? DarkColors.surface.withBlue(40)
+                        : BrandColors.blueElectric.withOpacity(0.03),
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                )
+              : null,
+          color:
+              !isContact ? (isDark ? DarkColors.surface : Colors.white) : null,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(
+            color: isContact
+                ? BrandColors.blueElectric
+                : (isDark
+                    ? Colors.white.withOpacity(0.08)
+                    : AppColors.slate200),
+            width: isContact ? 2.5 : 1.5,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: isContact
+                  ? BrandColors.blueElectric.withOpacity(0.2)
+                  : (isDark
+                      ? Colors.black.withOpacity(0.4)
+                      : AppColors.slate900.withOpacity(0.06)),
+              blurRadius: isContact ? 20 : 15,
+              spreadRadius: isContact ? 2 : 0,
+              offset: const Offset(0, 6),
+            ),
+            if (isContact)
+              BoxShadow(
+                color: BrandColors.blueElectric.withOpacity(0.1),
+                blurRadius: 40,
+                spreadRadius: 5,
+                offset: const Offset(0, 10),
+              ),
+          ],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(24),
+            splashColor: BrandColors.blueElectric.withOpacity(0.1),
+            highlightColor: BrandColors.blueElectric.withOpacity(0.05),
+            onTap: _isLoading ? null : () => _openChat(user),
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Row(
+                children: [
+                  // Avatar avec effet 3D
+                  Hero(
+                    tag: 'user_avatar_${user.uid}',
+                    child: Container(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: isContact
+                                ? BrandColors.blueElectric.withOpacity(0.3)
+                                : (isDark
+                                    ? Colors.black.withOpacity(0.4)
+                                    : AppColors.slate900.withOpacity(0.15)),
+                            blurRadius: 12,
+                            spreadRadius: 1,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: UserAvatar(
+                        user: user,
+                        size: 64,
+                        showOnlineIndicator: false,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 18),
+                  // Informations
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Nom + Badge Contact
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                user.fullName,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  color: isDark
+                                      ? Colors.white
+                                      : AppColors.slate900,
+                                  letterSpacing: -0.3,
+                                  height: 1.2,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (isContact) ...[
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      BrandColors.blueElectric,
+                                      BrandColors.blueRoyal,
+                                    ],
+                                  ),
+                                  borderRadius: BorderRadius.circular(12),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: BrandColors.blueElectric
+                                          .withOpacity(0.3),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 3),
                                     ),
-                                    if (isContact)
-                                      Container(
-                                        margin: const EdgeInsets.only(left: 8),
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 8,
-                                          vertical: 4,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: BrandColors.blueElectric
-                                              .withOpacity(0.15),
-                                          borderRadius:
-                                              BorderRadius.circular(10),
-                                        ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Icon(
-                                              Icons.contacts,
-                                              size: 13,
-                                              color: BrandColors.blueElectric,
-                                            ),
-                                            const SizedBox(width: 4),
-                                            Text(
-                                              'Contact',
-                                              style: GoogleFonts.inter(
-                                                fontSize: 11,
-                                                fontWeight: FontWeight.w700,
-                                                color: BrandColors.blueElectric,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
                                   ],
                                 ),
-                                Text(
-                                  '@${user.username}',
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      Icons.verified,
+                                      size: 14,
+                                      color: Colors.white,
+                                    ),
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      'Contact',
+                                      style: GoogleFonts.inter(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w800,
+                                        color: Colors.white,
+                                        letterSpacing: 0.3,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        // Username
+                        Text(
+                          '@${user.username}',
+                          style: GoogleFonts.inter(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: BrandColors.blueElectric.withOpacity(0.8),
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 6),
+                        // Bio ou Email
+                        if (user.bio != null && user.bio!.isNotEmpty)
+                          Text(
+                            user.bio!,
+                            style: GoogleFonts.inter(
+                              fontSize: 14,
+                              height: 1.4,
+                              fontWeight: FontWeight.w500,
+                              color: isDark
+                                  ? Colors.white.withOpacity(0.75)
+                                  : AppColors.slate700,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          )
+                        else
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.email_outlined,
+                                size: 14,
+                                color: isDark
+                                    ? Colors.white.withOpacity(0.5)
+                                    : AppColors.slate500,
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  user.email,
                                   style: GoogleFonts.inter(
-                                    fontSize: 14,
+                                    fontSize: 13,
                                     fontWeight: FontWeight.w500,
                                     color: isDark
-                                        ? Colors.white70
+                                        ? Colors.white.withOpacity(0.6)
                                         : AppColors.slate600,
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
-                          if (user.isOnline)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.green.shade50,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: Colors.green.shade200,
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Container(
-                                    width: 6,
-                                    height: 6,
-                                    decoration: BoxDecoration(
-                                      color: Colors.green.shade600,
-                                      shape: BoxShape.circle,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 5),
-                                  Text(
-                                    'En ligne',
-                                    style: GoogleFonts.inter(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
-                                      color: Colors.green.shade700,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  // Bouton message avec animation
+                  TweenAnimationBuilder<double>(
+                    duration: const Duration(milliseconds: 400),
+                    tween: Tween(begin: 0.0, end: 1.0),
+                    curve: Curves.elasticOut,
+                    builder: (context, scale, child) {
+                      return Transform.scale(
+                        scale: scale,
+                        child: child,
+                      );
+                    },
+                    child: Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            BrandColors.blueElectric,
+                            BrandColors.blueRoyal,
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: BrandColors.blueElectric.withOpacity(0.4),
+                            blurRadius: 12,
+                            spreadRadius: 1,
+                            offset: const Offset(0, 4),
+                          ),
                         ],
                       ),
-                      const SizedBox(height: 4),
-                      if (user.bio != null && user.bio!.isNotEmpty)
-                        Text(
-                          user.bio!,
-                          style: GoogleFonts.inter(
-                            fontSize: 14,
-                            height: 1.3,
-                            color: isDark ? Colors.white70 : AppColors.slate700,
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(16),
+                          onTap: _isLoading ? null : () => _openChat(user),
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Icon(
+                              widget.isVoiceChat
+                                  ? Icons.mic_rounded
+                                  : Icons.chat_bubble_rounded,
+                              color: Colors.white,
+                              size: 24,
+                            ),
                           ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        )
-                      else
-                        Text(
-                          user.email,
-                          style: GoogleFonts.inter(
-                            fontSize: 13,
-                            color: isDark ? Colors.white60 : AppColors.slate600,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                         ),
-                    ],
+                      ),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                // Bouton message
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: BrandColors.bluePrimary,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(
-                    Icons.chat_bubble_outline,
-                    color: Colors.white,
-                    size: 20,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

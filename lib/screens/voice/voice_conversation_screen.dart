@@ -189,81 +189,229 @@ class _VoiceConversationScreenState extends State<VoiceConversationScreen> {
     final messageIds = _selectedMessages.toList();
     final scaffoldMessenger = ScaffoldMessenger.of(context);
 
-    final confirmed = await showDialog<bool>(
+    bool? deleteForEveryone;
+
+    final choice = await showDialog<bool?>(
       context: context,
-      builder: (context) {
+      builder: (dialogContext) {
         final isDark = context.watch<ThemeProvider>().isDarkMode;
-        return AlertDialog(
-          backgroundColor: isDark ? DarkColors.surfaceLight : Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          title: Text(
-            'Supprimer ${messageCount == 1 ? "ce message vocal" : "ces $messageCount messages vocaux"} ?',
-            style: TextStyle(
-              color: isDark ? Colors.white : AppColors.slate900,
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          content: Text(
-            messageCount == 1
-                ? 'Ce message vocal sera supprimé définitivement.'
-                : 'Ces messages vocaux seront supprimés définitivement.',
-            style: TextStyle(
-              color: isDark ? AppColors.slate300 : AppColors.slate600,
-              fontSize: 14,
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(
-                'Annuler',
-                style: TextStyle(
-                  color: isDark ? AppColors.slate400 : AppColors.slate600,
-                ),
+        return StatefulBuilder(
+          builder: (context, setState) {
+            return AlertDialog(
+              backgroundColor: isDark ? DarkColors.surface : Colors.white,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20)),
+              title: Row(
+                children: [
+                  Icon(Icons.delete_outline, color: Colors.orange, size: 28),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'Supprimer',
+                      style: GoogleFonts.poppins(
+                        fontWeight: FontWeight.bold,
+                        color: ThemeColors.textPrimary(isDark),
+                        fontSize: 18,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(context, true),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Supprimer $messageCount message${messageCount > 1 ? 's' : ''} vocal${messageCount > 1 ? 'ux' : ''} ?',
+                    style: GoogleFonts.inter(
+                      color: ThemeColors.textPrimary(isDark),
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Option 1: Supprimer pour moi
+                  GestureDetector(
+                    onTap: () => setState(() => deleteForEveryone = false),
+                    child: Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: deleteForEveryone == false
+                            ? (isDark
+                                ? BrandColors.blueElectric.withOpacity(0.2)
+                                : AppColors.slate100)
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: deleteForEveryone == false
+                              ? BrandColors.blueElectric
+                              : (isDark
+                                  ? AppColors.slate700
+                                  : AppColors.slate300),
+                          width: deleteForEveryone == false ? 2 : 1,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            deleteForEveryone == false
+                                ? Icons.radio_button_checked
+                                : Icons.radio_button_unchecked,
+                            color: deleteForEveryone == false
+                                ? BrandColors.blueElectric
+                                : ThemeColors.textSecondary(isDark),
+                            size: 20,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Supprimer pour moi',
+                              style: GoogleFonts.inter(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 13,
+                                color: ThemeColors.textPrimary(isDark),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+
+                  // Option 2: Supprimer pour tout le monde
+                  GestureDetector(
+                    onTap: () => setState(() => deleteForEveryone = true),
+                    child: Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: deleteForEveryone == true
+                            ? Colors.red.withOpacity(0.1)
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: deleteForEveryone == true
+                              ? Colors.red
+                              : (isDark
+                                  ? AppColors.slate700
+                                  : AppColors.slate300),
+                          width: deleteForEveryone == true ? 2 : 1,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            deleteForEveryone == true
+                                ? Icons.radio_button_checked
+                                : Icons.radio_button_unchecked,
+                            color: deleteForEveryone == true
+                                ? Colors.red
+                                : ThemeColors.textSecondary(isDark),
+                            size: 20,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Supprimer pour tout le monde',
+                              style: GoogleFonts.inter(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 13,
+                                color: deleteForEveryone == true
+                                    ? Colors.red
+                                    : ThemeColors.textPrimary(isDark),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              child: const Text('Supprimer'),
-            ),
-          ],
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext, null),
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 20, vertical: 12),
+                  ),
+                  child: Text(
+                    'Annuler',
+                    style: GoogleFonts.inter(
+                      color: ThemeColors.textSecondary(isDark),
+                      fontWeight: FontWeight.w600,
+                      fontSize: 15,
+                    ),
+                  ),
+                ),
+                ElevatedButton(
+                  onPressed: () =>
+                      Navigator.pop(dialogContext, deleteForEveryone),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.red,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 20, vertical: 12),
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: Text(
+                    'Supprimer',
+                    style: GoogleFonts.inter(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 15,
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
         );
       },
     );
 
-    if (confirmed != true) return;
+    if (choice == null) return;
     if (!mounted) return;
 
     try {
-      await _voiceService.deleteMessages(
-        messageIds: messageIds,
-        userId: currentUser.uid,
-      );
+      if (choice) {
+        // Supprimer pour tout le monde
+        await _voiceService.deleteMessages(
+          messageIds: messageIds,
+          userId: currentUser.uid,
+        );
+      } else {
+        // Masquer pour moi uniquement
+        await _hideVoiceMessages(messageIds, currentUser.uid);
+      }
 
       if (!mounted) return;
-
       _exitSelectionMode();
 
       scaffoldMessenger.showSnackBar(
         SnackBar(
-          content: Text(
-            '✅ ${messageCount == 1 ? "Message vocal supprimé" : "$messageCount messages vocaux supprimés"}',
-            style: const TextStyle(color: Colors.white),
+          content: Row(
+            children: [
+              const Icon(Icons.check_circle, color: Colors.white),
+              const SizedBox(width: 12),
+              Text(
+                '$messageCount message${messageCount > 1 ? 's' : ''} ${choice ? 'supprimé' : 'masqué'}${messageCount > 1 ? 's' : ''}',
+                style: GoogleFonts.inter(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
           ),
-          backgroundColor: BrandColors.blueRoyal,
+          backgroundColor: Colors.green,
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          margin: const EdgeInsets.all(16),
+          duration: const Duration(seconds: 2),
         ),
       );
     } catch (e) {
@@ -274,11 +422,26 @@ class _VoiceConversationScreenState extends State<VoiceConversationScreen> {
           content: const Text('❌ Erreur lors de la suppression'),
           backgroundColor: Colors.red,
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
       );
+    }
+  }
+
+  Future<void> _hideVoiceMessages(
+      List<String> messageIds, String userId) async {
+    try {
+      for (final messageId in messageIds) {
+        await FirebaseFirestore.instance
+            .collection('voiceMessages')
+            .doc(messageId)
+            .update({
+          'hiddenBy': FieldValue.arrayUnion([userId]),
+        });
+      }
+    } catch (e) {
+      print('Erreur masquage messages vocaux: $e');
     }
   }
 
@@ -674,7 +837,8 @@ class _VoiceConversationScreenState extends State<VoiceConversationScreen> {
           // Liste des messages
           Expanded(
             child: StreamBuilder<List<VoiceMessageModel>>(
-              stream: _voiceService.getVoiceMessages(widget.conversationId),
+              stream: _voiceService.getVoiceMessages(widget.conversationId,
+                  userId: currentUser.uid),
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Center(child: CircularProgressIndicator());
@@ -1062,7 +1226,8 @@ class _VoiceConversationScreenState extends State<VoiceConversationScreen> {
             ),
             child: SafeArea(
               child: StreamBuilder<List<VoiceMessageModel>>(
-                stream: _voiceService.getVoiceMessages(widget.conversationId),
+                stream: _voiceService.getVoiceMessages(widget.conversationId,
+                    userId: currentUser.uid),
                 builder: (context, snapshot) {
                   final count = snapshot.data?.length ?? 0;
                   final canRecord =

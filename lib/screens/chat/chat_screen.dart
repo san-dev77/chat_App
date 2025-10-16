@@ -13,6 +13,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../services/chat_service.dart';
 import '../../services/view_once_service.dart';
+import '../../services/block_service.dart';
 import '../../utils/constants.dart';
 import '../../widgets/emoji_message_picker.dart';
 import '../../widgets/chat_background_selector.dart';
@@ -237,110 +238,242 @@ class _ChatScreenState extends State<ChatScreen> {
     final scaffoldMessenger = ScaffoldMessenger.of(context);
     final isDark = context.read<ThemeProvider>().isDarkMode;
 
+    bool deleteForEveryone = false;
+
     showDialog(
       context: context,
       builder: (dialogContext) {
-        return AlertDialog(
-          backgroundColor: isDark ? DarkColors.surface : Colors.white,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: Row(
-            children: [
-              Icon(Icons.warning_amber_rounded, color: Colors.orange, size: 28),
-              const SizedBox(width: 12),
-              Text(
-                'Confirmer',
-                style: GoogleFonts.poppins(
-                  fontWeight: FontWeight.bold,
-                  color: ThemeColors.textPrimary(isDark),
-                  fontSize: 18,
-                ),
-              ),
-            ],
-          ),
-          content: Text(
-            'Voulez-vous vraiment supprimer $messageCount message${messageCount > 1 ? 's' : ''} ? Cette action est irréversible.',
-            style: GoogleFonts.inter(
-              color: ThemeColors.textSecondary(isDark),
-              fontSize: 15,
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              style: TextButton.styleFrom(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              ),
-              child: Text(
-                'Annuler',
-                style: GoogleFonts.inter(
-                  color: ThemeColors.textSecondary(isDark),
-                  fontWeight: FontWeight.w600,
-                  fontSize: 15,
-                ),
-              ),
-            ),
-            ElevatedButton(
-              onPressed: () async {
-                Navigator.pop(dialogContext);
-
-                // Marquer les messages comme supprimés
-                await _chatService.deleteMessages(
-                  messageIds: messageIds,
-                  userId: currentUser.uid,
-                );
-
-                if (!mounted) return;
-
-                _exitSelectionMode();
-
-                scaffoldMessenger.showSnackBar(
-                  SnackBar(
-                    content: Row(
-                      children: [
-                        const Icon(Icons.check_circle, color: Colors.white),
-                        const SizedBox(width: 12),
-                        Text(
-                          '$messageCount message${messageCount > 1 ? 's' : ''} supprimé${messageCount > 1 ? 's' : ''}',
-                          style: GoogleFonts.inter(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
+        return StatefulBuilder(
+          builder: (context, setState) {
+            return AlertDialog(
+              backgroundColor: isDark ? DarkColors.surface : Colors.white,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20)),
+              title: Row(
+                children: [
+                  Icon(Icons.delete_outline, color: Colors.orange, size: 28),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'Supprimer',
+                      style: GoogleFonts.poppins(
+                        fontWeight: FontWeight.bold,
+                        color: ThemeColors.textPrimary(isDark),
+                        fontSize: 18,
+                      ),
                     ),
-                    backgroundColor: BrandColors.blueRoyal,
-                    behavior: SnackBarBehavior.floating,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12)),
-                    margin: const EdgeInsets.all(16),
-                    duration: const Duration(seconds: 2),
                   ),
-                );
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red,
-                foregroundColor: Colors.white,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
+                ],
               ),
-              child: Text(
-                'Supprimer',
-                style: GoogleFonts.inter(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 15,
-                ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Supprimer $messageCount message${messageCount > 1 ? 's' : ''} ?',
+                    style: GoogleFonts.inter(
+                      color: ThemeColors.textPrimary(isDark),
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Option 1: Supprimer pour moi
+                  GestureDetector(
+                    onTap: () => setState(() => deleteForEveryone = false),
+                    child: Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: !deleteForEveryone
+                            ? (isDark
+                                ? BrandColors.blueElectric.withOpacity(0.2)
+                                : AppColors.slate100)
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: !deleteForEveryone
+                              ? BrandColors.blueElectric
+                              : (isDark
+                                  ? AppColors.slate700
+                                  : AppColors.slate300),
+                          width: !deleteForEveryone ? 2 : 1,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            !deleteForEveryone
+                                ? Icons.radio_button_checked
+                                : Icons.radio_button_unchecked,
+                            color: !deleteForEveryone
+                                ? BrandColors.blueElectric
+                                : ThemeColors.textSecondary(isDark),
+                            size: 20,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Supprimer pour moi',
+                              style: GoogleFonts.inter(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 13,
+                                color: ThemeColors.textPrimary(isDark),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+
+                  // Option 2: Supprimer pour tout le monde
+                  GestureDetector(
+                    onTap: () => setState(() => deleteForEveryone = true),
+                    child: Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: deleteForEveryone
+                            ? Colors.red.withOpacity(0.1)
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: deleteForEveryone
+                              ? Colors.red
+                              : (isDark
+                                  ? AppColors.slate700
+                                  : AppColors.slate300),
+                          width: deleteForEveryone ? 2 : 1,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            deleteForEveryone
+                                ? Icons.radio_button_checked
+                                : Icons.radio_button_unchecked,
+                            color: deleteForEveryone
+                                ? Colors.red
+                                : ThemeColors.textSecondary(isDark),
+                            size: 20,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Supprimer pour tout le monde',
+                              style: GoogleFonts.inter(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 13,
+                                color: deleteForEveryone
+                                    ? Colors.red
+                                    : ThemeColors.textPrimary(isDark),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ],
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 20, vertical: 12),
+                  ),
+                  child: Text(
+                    'Annuler',
+                    style: GoogleFonts.inter(
+                      color: ThemeColors.textSecondary(isDark),
+                      fontWeight: FontWeight.w600,
+                      fontSize: 15,
+                    ),
+                  ),
+                ),
+                ElevatedButton(
+                  onPressed: () async {
+                    Navigator.pop(dialogContext);
+
+                    if (deleteForEveryone) {
+                      // Supprimer pour tout le monde
+                      await _chatService.deleteMessages(
+                        messageIds: messageIds,
+                        userId: currentUser.uid,
+                      );
+                    } else {
+                      // Masquer pour moi uniquement
+                      await _hideMessages(messageIds, currentUser.uid);
+                    }
+
+                    if (!mounted) return;
+                    _exitSelectionMode();
+
+                    scaffoldMessenger.showSnackBar(
+                      SnackBar(
+                        content: Row(
+                          children: [
+                            const Icon(Icons.check_circle, color: Colors.white),
+                            const SizedBox(width: 12),
+                            Text(
+                              '$messageCount message${messageCount > 1 ? 's' : ''} ${deleteForEveryone ? 'supprimé' : 'masqué'}${messageCount > 1 ? 's' : ''}',
+                              style: GoogleFonts.inter(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                        backgroundColor: Colors.green,
+                        behavior: SnackBarBehavior.floating,
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12)),
+                        margin: const EdgeInsets.all(16),
+                        duration: const Duration(seconds: 2),
+                      ),
+                    );
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.red,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 20, vertical: 12),
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: Text(
+                    'Supprimer',
+                    style: GoogleFonts.inter(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 15,
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
         );
       },
     );
+  }
+
+  Future<void> _hideMessages(List<String> messageIds, String userId) async {
+    try {
+      for (final messageId in messageIds) {
+        await FirebaseFirestore.instance
+            .collection('messages')
+            .doc(messageId)
+            .update({
+          'hiddenBy': FieldValue.arrayUnion([userId]),
+        });
+      }
+    } catch (e) {
+      print('Erreur masquage messages: $e');
+    }
   }
 
   Color _getChatBackgroundColor(String background, bool isDark) {
@@ -669,6 +802,9 @@ class _ChatScreenState extends State<ChatScreen> {
                                     case 'background':
                                       _showBackgroundSelector(context);
                                       break;
+                                    case 'block':
+                                      _blockUser(context);
+                                      break;
                                     case 'report':
                                       _showSnackBar(
                                           context, 'Signalement envoyé');
@@ -737,6 +873,24 @@ class _ChatScreenState extends State<ChatScreen> {
                                     ),
                                   ),
                                   PopupMenuItem(
+                                    value: 'block',
+                                    child: Row(
+                                      children: [
+                                        const Icon(Icons.block,
+                                            size: 20, color: Colors.orange),
+                                        const SizedBox(width: 12),
+                                        Text(
+                                          'Bloquer',
+                                          style: GoogleFonts.inter(
+                                            color:
+                                                ThemeColors.textPrimary(isDark),
+                                            fontSize: 14,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  PopupMenuItem(
                                     value: 'report',
                                     child: Row(
                                       children: [
@@ -777,7 +931,8 @@ class _ChatScreenState extends State<ChatScreen> {
                         ),
                       // Messages
                       StreamBuilder<List<MessageModel>>(
-                        stream: _chatService.getMessages(widget.conversationId),
+                        stream: _chatService.getMessages(widget.conversationId,
+                            userId: currentUser.uid),
                         builder: (context, snapshot) {
                           if (snapshot.hasError) {
                             print('Erreur chat: ${snapshot.error}');
@@ -2048,5 +2203,110 @@ class _ChatScreenState extends State<ChatScreen> {
         },
       ),
     );
+  }
+
+  // Bloquer l'utilisateur
+  Future<void> _blockUser(BuildContext context) async {
+    final currentUser = context.read<AuthProvider>().currentUser;
+    if (currentUser == null) return;
+
+    final isDark = context.read<ThemeProvider>().isDarkMode;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: isDark ? DarkColors.surface : Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Row(
+          children: [
+            const Icon(Icons.block, color: Colors.orange, size: 28),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Bloquer ${widget.otherUser.fullName}',
+                style: GoogleFonts.poppins(
+                  fontWeight: FontWeight.bold,
+                  color: ThemeColors.textPrimary(isDark),
+                  fontSize: 18,
+                ),
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          'Cette personne ne pourra plus vous envoyer de messages ni voir vos statuts.',
+          style: GoogleFonts.inter(
+            color: ThemeColors.textSecondary(isDark),
+            fontSize: 15,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(
+              'Annuler',
+              style: GoogleFonts.inter(
+                color: ThemeColors.textSecondary(isDark),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.orange,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            child: Text(
+              'Bloquer',
+              style: GoogleFonts.inter(
+                color: Colors.white,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      try {
+        await BlockService().blockUser(currentUser.uid, widget.otherUser.uid);
+
+        if (mounted) {
+          Navigator.pop(context); // Retour à HomeScreen
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Row(
+                children: [
+                  const Icon(Icons.check_circle, color: Colors.white),
+                  const SizedBox(width: 12),
+                  Text(
+                    '${widget.otherUser.fullName} a été bloqué',
+                    style: GoogleFonts.inter(),
+                  ),
+                ],
+              ),
+              backgroundColor: Colors.orange,
+            ),
+          );
+        }
+      } catch (e) {
+        print('Erreur blocage: $e');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Erreur lors du blocage',
+                style: GoogleFonts.inter(),
+              ),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    }
   }
 }

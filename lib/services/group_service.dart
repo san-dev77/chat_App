@@ -88,6 +88,8 @@ class GroupService {
       'lastMessageTime': Timestamp.fromDate(DateTime.now()),
       'lastMessageId': messageRef.id,
       'unreadCount': updatedUnreadCount,
+      // Démasquer le groupe pour tous les membres qui l'avaient masqué
+      'hiddenBy': [],
     });
   }
 

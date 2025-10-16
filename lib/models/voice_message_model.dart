@@ -14,6 +14,8 @@ class VoiceMessageModel {
   final DateTime? deletedAt;
   final String? viewOnceMessageId; // ID du message vue unique associé
   final String type; // 'voice' ou 'viewOnce'
+  final List<String>
+      hiddenBy; // Utilisateurs qui ont masqué ce message (pour eux uniquement)
 
   VoiceMessageModel({
     required this.id,
@@ -29,9 +31,11 @@ class VoiceMessageModel {
     this.deletedAt,
     this.viewOnceMessageId,
     this.type = 'voice',
-  });
+    List<String>? hiddenBy,
+  }) : hiddenBy = hiddenBy ?? [];
 
   bool get isDeleted => deletedBy != null;
+  bool isHiddenFor(String userId) => hiddenBy.contains(userId);
 
   factory VoiceMessageModel.fromFirestore(DocumentSnapshot doc) {
     Map<String, dynamic> data = doc.data() as Map<String, dynamic>;
@@ -55,6 +59,7 @@ class VoiceMessageModel {
           : null,
       viewOnceMessageId: data['viewOnceMessageId'],
       type: data['type'] ?? 'voice',
+      hiddenBy: List<String>.from(data['hiddenBy'] ?? []),
     );
   }
 
@@ -72,6 +77,7 @@ class VoiceMessageModel {
       'deletedAt': deletedAt != null ? Timestamp.fromDate(deletedAt!) : null,
       'viewOnceMessageId': viewOnceMessageId,
       'type': type,
+      'hiddenBy': hiddenBy,
     };
   }
 

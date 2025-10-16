@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import '../models/view_once_message_model.dart';
+import '../models/user_model.dart';
 
 class ViewOnceService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -15,6 +16,17 @@ class ViewOnceService {
     required File imageFile,
     required bool isVoiceConversation,
   }) async {
+    // Vérifier si le destinataire a bloqué l'expéditeur
+    final receiverDoc =
+        await _firestore.collection('users').doc(receiverId).get();
+    if (receiverDoc.exists) {
+      final receiverUser = UserModel.fromFirestore(receiverDoc);
+      if (receiverUser.blockedUsers.contains(senderId)) {
+        throw Exception(
+            'Vous ne pouvez pas envoyer de messages à cet utilisateur');
+      }
+    }
+
     try {
       // 1. Upload de l'image sur Storage
       final timestamp = DateTime.now().millisecondsSinceEpoch;
@@ -67,11 +79,14 @@ class ViewOnceService {
       print(
           '✅ Message vue unique créé: ${messageRef.id}, viewOnceId: ${viewOnceRef.id}');
 
-      // 4. Mettre à jour la conversation
+      // 4. Mettre à jour la conversation avec lastMessageId pour les badges
       await _firestore.collection(collection).doc(conversationId).update({
         'lastMessage': '🔒 Photo en vue unique',
         'lastMessageTime': FieldValue.serverTimestamp(),
+        'lastMessageId': messageRef.id,
         'unreadCount.$receiverId': FieldValue.increment(1),
+        // Démasquer la conversation pour le destinataire s'il l'avait masquée
+        'hiddenBy': FieldValue.arrayRemove([receiverId]),
       });
 
       return viewOnceRef.id;
@@ -88,6 +103,8 @@ class ViewOnceService {
     required bool isVoiceConversation,
   }) async {
     try {
+      print('🔥 Début suppression vue unique: $viewOnceMessageId');
+
       final collection =
           isVoiceConversation ? 'voiceConversations' : 'conversations';
 
@@ -98,35 +115,36 @@ class ViewOnceService {
           .doc(viewOnceMessageId);
 
       final doc = await docRef.get();
-      if (!doc.exists) return;
+      if (!doc.exists) {
+        print('⚠️ Document viewOnce n\'existe pas');
+        return;
+      }
 
       final data = doc.data() as Map<String, dynamic>;
       final storagePath = data['storagePath'] as String?;
 
-      // 1. Marquer comme vu
+      print('📄 Document trouvé, storagePath: $storagePath');
+
+      // 1. Supprimer de Storage EN PREMIER (important !)
+      if (storagePath != null) {
+        try {
+          await _storage.ref(storagePath).delete();
+          print('✅ Fichier Storage supprimé: $storagePath');
+        } catch (e) {
+          print('❌ Erreur suppression Storage: $e');
+        }
+      }
+
+      // 2. Marquer comme vu et supprimé du Storage
       await docRef.update({
         'viewedByReceiver': true,
         'viewedAt': FieldValue.serverTimestamp(),
         'deletedFromStorage': true,
       });
+      print('✅ Marqué comme consulté');
 
-      // 2. Supprimer de Storage
-      if (storagePath != null) {
-        try {
-          await _storage.ref(storagePath).delete();
-        } catch (e) {
-          print('Erreur suppression Storage: $e');
-        }
-      }
-
-      // 3. Supprimer le document après un délai (optionnel)
-      Future.delayed(const Duration(seconds: 2), () async {
-        try {
-          await docRef.delete();
-        } catch (e) {
-          print('Erreur suppression document: $e');
-        }
-      });
+      // 3. NE PAS supprimer le document - on le garde pour afficher "Consulté"
+      print('📌 Document conservé pour afficher le statut "Consulté"');
     } catch (e) {
       print('Erreur markAsViewedAndDelete: $e');
       rethrow;

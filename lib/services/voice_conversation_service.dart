@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import '../models/voice_message_model.dart';
 import '../models/conversation_model.dart';
+import '../models/user_model.dart';
 import 'dart:io';
 
 class VoiceConversationService {
@@ -72,6 +73,27 @@ class VoiceConversationService {
       return false; // Limite atteinte
     }
 
+    // Vérifier si l'utilisateur est bloqué
+    final convDoc = await _firestore
+        .collection('voiceConversations')
+        .doc(conversationId)
+        .get();
+    if (!convDoc.exists) throw Exception('Conversation introuvable');
+
+    final conv = ConversationModel.fromFirestore(convDoc);
+    final otherUserId = conv.getOtherUserId(senderId);
+
+    // Vérifier si le destinataire a bloqué l'expéditeur
+    final otherUserDoc =
+        await _firestore.collection('users').doc(otherUserId).get();
+    if (otherUserDoc.exists) {
+      final otherUser = UserModel.fromFirestore(otherUserDoc);
+      if (otherUser.blockedUsers.contains(senderId)) {
+        throw Exception(
+            'Vous ne pouvez pas envoyer de messages à cet utilisateur');
+      }
+    }
+
     try {
       // Upload du fichier audio vers Firebase Storage (AAC compressé)
       final timestamp = DateTime.now().millisecondsSinceEpoch;
@@ -122,6 +144,8 @@ class VoiceConversationService {
         'lastMessageTime': Timestamp.fromDate(now),
         'lastMessageId': messageRef.id,
         'unreadCount': updatedUnreadCount,
+        // Démasquer la conversation pour le destinataire s'il l'avait masquée
+        'hiddenBy': FieldValue.arrayRemove([otherUserId]),
       });
 
       return true;
@@ -311,7 +335,8 @@ class VoiceConversationService {
   }
 
   // Stream des messages vocaux
-  Stream<List<VoiceMessageModel>> getVoiceMessages(String conversationId) {
+  Stream<List<VoiceMessageModel>> getVoiceMessages(String conversationId,
+      {String? userId}) {
     return _firestore
         .collection('voiceMessages')
         .where('conversationId', isEqualTo: conversationId)
@@ -322,11 +347,16 @@ class VoiceConversationService {
           .map((doc) => VoiceMessageModel.fromFirestore(doc))
           .toList();
 
+      // Filtrer les messages masqués pour l'utilisateur actuel
+      final filteredMessages = userId != null
+          ? allMessages.where((msg) => !msg.isHiddenFor(userId)).toList()
+          : allMessages;
+
       // Séparer les messages valides et expirés
       final validMessages = <VoiceMessageModel>[];
       final expiredMessages = <VoiceMessageModel>[];
 
-      for (var msg in allMessages) {
+      for (var msg in filteredMessages) {
         if (msg.isExpired) {
           expiredMessages.add(msg);
         } else {

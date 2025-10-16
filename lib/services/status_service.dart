@@ -83,31 +83,68 @@ class StatusService {
         .collection('statuses')
         .snapshots()
         .asyncMap((snapshot) async {
-      // Récupérer les conversations de l'utilisateur
+      // Récupérer l'utilisateur pour les contacts ET les blockedUsers
+      final userDoc =
+          await _firestore.collection('users').doc(currentUserId).get();
+      final visibleUsers = <String>{};
+      final blockedUsers = <String>{};
+
+      // Ajouter les contacts et récupérer les bloqués
+      if (userDoc.exists) {
+        final userData = userDoc.data() as Map<String, dynamic>;
+        visibleUsers.addAll(List<String>.from(userData['contacts'] ?? []));
+        blockedUsers.addAll(List<String>.from(userData['blockedUsers'] ?? []));
+      }
+
+      // Ajouter les participants des conversations texte
       final conversations = await _firestore
           .collection('conversations')
           .where('participants', arrayContains: currentUserId)
           .get();
 
-      // Extraire les IDs des contacts (seulement ceux qui ont échangé des messages)
-      final contactIds = <String>{};
       for (var conv in conversations.docs) {
         final data = conv.data();
-        // Ne garder que les conversations avec au moins un message
-        if (data['lastMessageTime'] != null) {
-          final participants = List<String>.from(data['participants']);
-          contactIds.addAll(participants.where((id) => id != currentUserId));
-        }
+        final participants = List<String>.from(data['participants']);
+        visibleUsers.addAll(participants.where((id) => id != currentUserId));
       }
 
-      // Filtrer et trier les statuts côté client
+      // Ajouter les participants des conversations vocales
+      final voiceConvs = await _firestore
+          .collection('voiceConversations')
+          .where('participants', arrayContains: currentUserId)
+          .get();
+
+      for (var conv in voiceConvs.docs) {
+        final data = conv.data();
+        final participants = List<String>.from(data['participants']);
+        visibleUsers.addAll(participants.where((id) => id != currentUserId));
+      }
+
+      // Ajouter les membres des groupes
+      final groups = await _firestore
+          .collection('groups')
+          .where('members', arrayContains: currentUserId)
+          .get();
+
+      for (var group in groups.docs) {
+        final data = group.data();
+        final members = List<String>.from(data['members']);
+        visibleUsers.addAll(members.where((id) => id != currentUserId));
+      }
+
+      print('📱 StatusService: ${visibleUsers.length} personnes visibles');
+
+      // Filtrer et trier les statuts côté client (en excluant les bloqués)
       final statuses = snapshot.docs
           .map((doc) => StatusModel.fromFirestore(doc))
           .where((status) =>
               !status.isExpired &&
-              (contactIds.contains(status.userId) ||
+              !blockedUsers.contains(status.userId) && // Exclure les bloqués
+              (visibleUsers.contains(status.userId) ||
                   status.userId == currentUserId))
           .toList();
+
+      print('📊 Statuts filtrés: ${statuses.length}');
 
       // Trier par date de création (plus ancien en premier)
       statuses.sort((a, b) => a.createdAt.compareTo(b.createdAt));

@@ -19,9 +19,13 @@ service cloud.firestore {
       allow create: if request.auth != null && 
         request.auth.uid in request.resource.data.participants;
       // Permettre la lecture et l'écriture si l'utilisateur est participant
-      allow read, update: if request.auth != null && 
+      allow read: if request.auth != null && 
         (request.auth.uid in resource.data.participants ||
          request.auth.uid in request.resource.data.participants);
+      // Permettre mise à jour si participant OU uniquement pour hiddenBy
+      allow update: if request.auth != null && 
+        (request.auth.uid in resource.data.participants ||
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hiddenBy']));
       allow delete: if request.auth != null && 
         request.auth.uid in resource.data.participants;
       
@@ -64,11 +68,11 @@ service cloud.firestore {
       allow create: if request.auth != null && 
         request.auth.uid == request.resource.data.senderId;
       // L'expéditeur peut modifier/supprimer ses messages
-      // OU n'importe quel utilisateur peut modifier uniquement le champ 'reactions'
-      // OU n'importe quel utilisateur peut modifier 'deletedBy' et 'deletedAt' pour marquer comme supprimé
+      // OU n'importe quel utilisateur peut modifier uniquement le champ 'reactions' ou 'hiddenBy' ou 'deletedBy/deletedAt'
       allow update: if request.auth != null && 
         (request.auth.uid == resource.data.senderId ||
          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])) ||
+         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hiddenBy'])) ||
          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deletedBy', 'deletedAt'])));
       allow delete: if request.auth != null && 
         request.auth.uid == resource.data.senderId;
@@ -97,10 +101,14 @@ service cloud.firestore {
       // Permettre la création si l'utilisateur est dans les participants
       allow create: if request.auth != null && 
         request.auth.uid in request.resource.data.participants;
-      // Permettre la lecture et l'écriture si l'utilisateur est participant
-      allow read, update: if request.auth != null && 
+      // Permettre la lecture si l'utilisateur est participant
+      allow read: if request.auth != null && 
         (request.auth.uid in resource.data.participants ||
          request.auth.uid in request.resource.data.participants);
+      // Permettre mise à jour si participant OU uniquement pour hiddenBy
+      allow update: if request.auth != null && 
+        (request.auth.uid in resource.data.participants ||
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hiddenBy']));
       allow delete: if request.auth != null && 
         request.auth.uid in resource.data.participants;
       
@@ -129,6 +137,7 @@ service cloud.firestore {
         allow update: if request.auth != null && 
           (request.auth.uid == resource.data.senderId ||
            (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isListened'])) ||
+           (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hiddenBy'])) ||
            (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deletedBy', 'deletedAt'])));
         allow delete: if request.auth != null && 
           request.auth.uid == resource.data.senderId;
@@ -143,11 +152,11 @@ service cloud.firestore {
       allow create: if request.auth != null && 
         request.auth.uid == request.resource.data.senderId;
       // L'expéditeur peut modifier/supprimer ses messages
-      // OU n'importe quel utilisateur peut modifier uniquement le champ 'isListened'
-      // OU n'importe quel utilisateur peut modifier 'deletedBy' et 'deletedAt' pour marquer comme supprimé
+      // OU n'importe quel utilisateur peut modifier uniquement le champ 'isListened' ou 'hiddenBy' ou 'deletedBy/deletedAt'
       allow update: if request.auth != null && 
         (request.auth.uid == resource.data.senderId ||
          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isListened'])) ||
+         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hiddenBy'])) ||
          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deletedBy', 'deletedAt'])));
       allow delete: if request.auth != null && 
         request.auth.uid == resource.data.senderId;
@@ -160,9 +169,10 @@ service cloud.firestore {
         request.auth.uid in resource.data.members;
       // N'importe qui peut créer un groupe
       allow create: if request.auth != null;
-      // Les membres peuvent mettre à jour le groupe
+      // Les membres peuvent mettre à jour le groupe OU uniquement pour hiddenBy
       allow update: if request.auth != null && 
-        request.auth.uid in resource.data.members;
+        (request.auth.uid in resource.data.members ||
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hiddenBy']));
       // Seul le créateur peut supprimer le groupe
       allow delete: if request.auth != null && 
         request.auth.uid == resource.data.creatorId;

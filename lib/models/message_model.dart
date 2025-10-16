@@ -16,6 +16,8 @@ class MessageModel {
   final String? deletedBy; // ID de l'utilisateur qui a supprimé le message
   final DateTime? deletedAt; // Date de suppression
   final String? viewOnceMessageId; // ID du message vue unique associé
+  final List<String>
+      hiddenBy; // Utilisateurs qui ont masqué ce message (pour eux uniquement)
 
   MessageModel({
     required this.id,
@@ -33,9 +35,11 @@ class MessageModel {
     this.deletedBy,
     this.deletedAt,
     this.viewOnceMessageId,
-  });
+    List<String>? hiddenBy,
+  }) : hiddenBy = hiddenBy ?? [];
 
   bool get isDeleted => deletedBy != null;
+  bool isHiddenFor(String userId) => hiddenBy.contains(userId);
 
   factory MessageModel.fromFirestore(DocumentSnapshot doc) {
     Map<String, dynamic> data = doc.data() as Map<String, dynamic>;
@@ -68,6 +72,7 @@ class MessageModel {
           ? (data['deletedAt'] as Timestamp).toDate()
           : null,
       viewOnceMessageId: data['viewOnceMessageId'],
+      hiddenBy: List<String>.from(data['hiddenBy'] ?? []),
     );
   }
 
@@ -87,6 +92,7 @@ class MessageModel {
       'deletedBy': deletedBy,
       'deletedAt': deletedAt != null ? Timestamp.fromDate(deletedAt!) : null,
       'viewOnceMessageId': viewOnceMessageId,
+      'hiddenBy': hiddenBy,
     };
   }
 }

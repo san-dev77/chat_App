@@ -35,7 +35,8 @@ class ViewOnceMessageBubble extends StatelessWidget {
   });
 
   bool get _isMe => message.senderId == currentUserId;
-  bool get _canView => message.isVisibleFor(currentUserId);
+  bool get _canView =>
+      message.isVisibleFor(currentUserId) && !message.deletedFromStorage;
 
   void _handleTap(BuildContext context) {
     // Si on est en mode sélection, utiliser le callback
@@ -44,8 +45,8 @@ class ViewOnceMessageBubble extends StatelessWidget {
       return;
     }
 
-    // Sinon, ouvrir l'image si on peut la voir
-    if (!_canView) return;
+    // Sinon, ouvrir l'image si on peut la voir ET qu'elle n'est pas supprimée du Storage
+    if (!_canView || message.deletedFromStorage) return;
 
     Navigator.push(
       context,

@@ -8,6 +8,7 @@ class ConversationModel {
   final String? lastMessageSenderId;
   final String? lastMessageId;
   final Map<String, int> unreadCount;
+  final List<String> hiddenBy; // Utilisateurs qui ont masqué cette conversation
 
   ConversationModel({
     required this.id,
@@ -17,7 +18,9 @@ class ConversationModel {
     this.lastMessageSenderId,
     this.lastMessageId,
     Map<String, int>? unreadCount,
-  }) : unreadCount = unreadCount ?? {};
+    List<String>? hiddenBy,
+  })  : unreadCount = unreadCount ?? {},
+        hiddenBy = hiddenBy ?? [];
 
   factory ConversationModel.fromFirestore(DocumentSnapshot doc) {
     Map<String, dynamic> data = doc.data() as Map<String, dynamic>;
@@ -31,6 +34,7 @@ class ConversationModel {
       lastMessageSenderId: data['lastMessageSenderId'],
       lastMessageId: data['lastMessageId'],
       unreadCount: Map<String, int>.from(data['unreadCount'] ?? {}),
+      hiddenBy: List<String>.from(data['hiddenBy'] ?? []),
     );
   }
 
@@ -43,8 +47,12 @@ class ConversationModel {
       'lastMessageSenderId': lastMessageSenderId,
       'lastMessageId': lastMessageId,
       'unreadCount': unreadCount,
+      'hiddenBy': hiddenBy,
     };
   }
+
+  // Vérifier si masquée pour un utilisateur
+  bool isHiddenFor(String userId) => hiddenBy.contains(userId);
 
   String getOtherUserId(String currentUserId) {
     return participants.firstWhere((id) => id != currentUserId);

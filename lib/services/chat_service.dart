@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/conversation_model.dart';
 import '../models/message_model.dart';
+import '../models/user_model.dart';
 
 class ChatService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -41,6 +42,25 @@ class ChatService {
     String? replyToText,
     String? replyToSenderId,
   }) async {
+    // Vérifier si l'utilisateur est bloqué
+    final convDoc =
+        await _firestore.collection('conversations').doc(conversationId).get();
+    if (!convDoc.exists) throw Exception('Conversation introuvable');
+
+    final conv = ConversationModel.fromFirestore(convDoc);
+    final otherUserId = conv.getOtherUserId(senderId);
+
+    // Vérifier si le destinataire a bloqué l'expéditeur
+    final otherUserDoc =
+        await _firestore.collection('users').doc(otherUserId).get();
+    if (otherUserDoc.exists) {
+      final otherUser = UserModel.fromFirestore(otherUserDoc);
+      if (otherUser.blockedUsers.contains(senderId)) {
+        throw Exception(
+            'Vous ne pouvez pas envoyer de messages à cet utilisateur');
+      }
+    }
+
     final message = MessageModel(
       id: '',
       conversationId: conversationId,
@@ -59,12 +79,7 @@ class ChatService {
     final messageRef =
         await _firestore.collection('messages').add(message.toFirestore());
 
-    // Mettre à jour la conversation
-    final convDoc =
-        await _firestore.collection('conversations').doc(conversationId).get();
-    final conv = ConversationModel.fromFirestore(convDoc);
-
-    final otherUserId = conv.getOtherUserId(senderId);
+    // Mettre à jour la conversation (réutiliser les variables du début)
     final updatedUnreadCount = Map<String, int>.from(conv.unreadCount);
     updatedUnreadCount[otherUserId] =
         (updatedUnreadCount[otherUserId] ?? 0) + 1;
@@ -75,11 +90,14 @@ class ChatService {
       'lastMessageSenderId': senderId,
       'lastMessageId': messageRef.id,
       'unreadCount': updatedUnreadCount,
+      // Démasquer la conversation pour le destinataire s'il l'avait masquée
+      'hiddenBy': FieldValue.arrayRemove([otherUserId]),
     });
   }
 
   // Récupérer les messages d'une conversation
-  Stream<List<MessageModel>> getMessages(String conversationId) {
+  Stream<List<MessageModel>> getMessages(String conversationId,
+      {String? userId}) {
     return _firestore
         .collection('messages')
         .where('conversationId', isEqualTo: conversationId)
@@ -87,9 +105,15 @@ class ChatService {
         .map((snapshot) {
       final messages =
           snapshot.docs.map((doc) => MessageModel.fromFirestore(doc)).toList();
+
+      // Filtrer les messages masqués pour l'utilisateur actuel
+      final filteredMessages = userId != null
+          ? messages.where((msg) => !msg.isHiddenFor(userId)).toList()
+          : messages;
+
       // Trier côté client par timestamp (du plus récent au plus ancien)
-      messages.sort((a, b) => b.timestamp.compareTo(a.timestamp));
-      return messages;
+      filteredMessages.sort((a, b) => b.timestamp.compareTo(a.timestamp));
+      return filteredMessages;
     });
   }
 

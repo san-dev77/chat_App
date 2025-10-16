@@ -33,19 +33,26 @@ class _ViewOnceViewerScreenState extends State<ViewOnceViewerScreen> {
 
   Future<void> _markAsViewedAfterDelay() async {
     // Attendre que l'image soit chargée
-    await Future.delayed(const Duration(milliseconds: 500));
+    await Future.delayed(const Duration(milliseconds: 1500));
 
     if (!mounted || _hasMarkedAsViewed) return;
 
-    // Marquer comme vu et supprimer
-    setState(() {
-      _hasMarkedAsViewed = true;
-    });
+    // Marquer comme vu et supprimer IMMÉDIATEMENT
+    _hasMarkedAsViewed = true;
+
+    print('🔥 Suppression de l\'image vue unique en cours...');
+    await _viewOnceService.markAsViewedAndDelete(
+      conversationId: widget.conversationId,
+      viewOnceMessageId: widget.message.id,
+      isVoiceConversation: widget.isVoiceConversation,
+    );
+    print('✅ Image vue unique supprimée !');
   }
 
   Future<void> _handleExit() async {
+    // Si on quitte avant que le délai soit écoulé, marquer quand même
     if (!_hasMarkedAsViewed) {
-      // Si on quitte avant le délai, marquer quand même
+      print('⚠️ Fermeture anticipée - suppression forcée...');
       await _viewOnceService.markAsViewedAndDelete(
         conversationId: widget.conversationId,
         viewOnceMessageId: widget.message.id,
@@ -249,14 +256,7 @@ class _ViewOnceViewerScreenState extends State<ViewOnceViewerScreen> {
 
   @override
   void dispose() {
-    // Marquer comme vu lors de la fermeture si pas encore fait
-    if (_imageLoaded && !_hasMarkedAsViewed) {
-      _viewOnceService.markAsViewedAndDelete(
-        conversationId: widget.conversationId,
-        viewOnceMessageId: widget.message.id,
-        isVoiceConversation: widget.isVoiceConversation,
-      );
-    }
+    // Pas besoin de marquer ici - déjà géré par _handleExit
     super.dispose();
   }
 }

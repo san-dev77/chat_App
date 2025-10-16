@@ -13,6 +13,7 @@ class GroupModel {
   final String? lastMessageId;
   final Map<String, int> unreadCount; // userId -> nombre de messages non lus
   final DateTime createdAt;
+  final List<String> hiddenBy; // Utilisateurs qui ont masqué ce groupe
 
   GroupModel({
     required this.id,
@@ -27,7 +28,8 @@ class GroupModel {
     this.lastMessageId,
     required this.unreadCount,
     required this.createdAt,
-  });
+    List<String>? hiddenBy,
+  }) : hiddenBy = hiddenBy ?? [];
 
   factory GroupModel.fromFirestore(DocumentSnapshot doc) {
     Map<String, dynamic> data = doc.data() as Map<String, dynamic>;
@@ -48,6 +50,7 @@ class GroupModel {
       createdAt: data['createdAt'] != null
           ? (data['createdAt'] as Timestamp).toDate()
           : DateTime.now(),
+      hiddenBy: List<String>.from(data['hiddenBy'] ?? []),
     );
   }
 
@@ -65,8 +68,12 @@ class GroupModel {
       'lastMessageId': lastMessageId,
       'unreadCount': unreadCount,
       'createdAt': Timestamp.fromDate(createdAt),
+      'hiddenBy': hiddenBy,
     };
   }
+
+  // Vérifier si masqué pour un utilisateur
+  bool isHiddenFor(String userId) => hiddenBy.contains(userId);
 
   // Vérifier si un utilisateur est membre
   bool isMember(String userId) => members.contains(userId);
