@@ -1,4 +1,4 @@
-# 🔒 Sécurité & Améliorations - Social App
+# 🔒 Sécurité & Améliorations - Linkt
 
 ## 🔴 FAILLES CRITIQUES À CORRIGER (PRIORITÉ 1)
 

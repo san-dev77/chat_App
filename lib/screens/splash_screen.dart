@@ -231,12 +231,12 @@ class _SplashScreenState extends State<SplashScreen>
                           child: Column(
                             children: [
                               Text(
-                                'ChatApp',
+                                'Linkt',
                                 style: GoogleFonts.poppins(
-                                  fontSize: 42,
+                                  fontSize: 52,
                                   fontWeight: FontWeight.bold,
                                   color: Colors.white,
-                                  letterSpacing: 2,
+                                  letterSpacing: 3,
                                   shadows: [
                                     Shadow(
                                       color: Colors.black.withOpacity(0.3),
@@ -248,12 +248,12 @@ class _SplashScreenState extends State<SplashScreen>
                               ),
                               const SizedBox(height: 12),
                               Text(
-                                'Connectez-vous avec vos proches',
+                                'Connect Beyond Contacts',
                                 style: GoogleFonts.inter(
-                                  fontSize: 16,
+                                  fontSize: 15,
                                   fontWeight: FontWeight.w500,
                                   color: Colors.white.withOpacity(0.9),
-                                  letterSpacing: 0.5,
+                                  letterSpacing: 0.8,
                                 ),
                               ),
                             ],

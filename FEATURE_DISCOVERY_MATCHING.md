@@ -1,6 +1,6 @@
-# 🔍 Feature Discovery & Matching - Analyse Complète
+# 🔍 Linkt - Feature Discovery & Matching
 
-> **Concept** : Système de découverte de personnes par affinités avec matching intelligent (type Tinder) pour créer des connexions professionnelles et sociales.
+> **Concept** : Système de découverte de personnes par affinités avec matching intelligent. Développe ton réseau, pas juste tes contacts.
 
 ---
 
@@ -732,9 +732,11 @@ void trackMatchingEvents() {
 | **Messages vocaux**       | ✅       | ❌           | ❌             | ❌          | ✅                |
 | **UX moderne**            | 🟡       | 🟡           | ✅             | ✅          | ✅                |
 
-**Notre avantage unique** :
+**L'avantage unique de Linkt** :
 
 > "La seule app qui combine messaging complet (texte, vocal, groupe) + discovery intelligente + networking pro + social casual"
+
+**Tagline** : "Get Linkt. Stay Connected."
 
 ---
 

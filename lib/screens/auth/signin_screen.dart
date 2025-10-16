@@ -149,10 +149,22 @@ class _SignInScreenState extends State<SignInScreen>
                       Center(
                         child: Column(
                           children: [
+                            // Nom de l'app
+                            Text(
+                              'Linkt',
+                              style: GoogleFonts.poppins(
+                                fontSize: 42,
+                                fontWeight: FontWeight.bold,
+                                color: BrandColors.blueElectric,
+                                letterSpacing: 2,
+                                height: 1.2,
+                              ),
+                            ),
+                            const SizedBox(height: 16),
                             Text(
                               'Bon retour !',
                               style: GoogleFonts.poppins(
-                                fontSize: 36,
+                                fontSize: 32,
                                 fontWeight: FontWeight.bold,
                                 color: ThemeColors.textPrimary(isDark),
                                 height: 1.2,

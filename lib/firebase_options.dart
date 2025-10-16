@@ -64,8 +64,9 @@ class DefaultFirebaseOptions {
     messagingSenderId: '694354925020',
     projectId: 'social-92503',
     storageBucket: 'social-92503.firebasestorage.app',
-    iosClientId: '694354925020-u0n1m6oaagnvci8knftt7cdhl1a80jq4.apps.googleusercontent.com',
-    iosBundleId: 'com.example.social2',
+    iosClientId:
+        '694354925020-u0n1m6oaagnvci8knftt7cdhl1a80jq4.apps.googleusercontent.com',
+    iosBundleId: 'com.linkt.app',
   );
 
   static const FirebaseOptions macos = FirebaseOptions(
@@ -74,8 +75,9 @@ class DefaultFirebaseOptions {
     messagingSenderId: '694354925020',
     projectId: 'social-92503',
     storageBucket: 'social-92503.firebasestorage.app',
-    iosClientId: '694354925020-u0n1m6oaagnvci8knftt7cdhl1a80jq4.apps.googleusercontent.com',
-    iosBundleId: 'com.example.social2',
+    iosClientId:
+        '694354925020-u0n1m6oaagnvci8knftt7cdhl1a80jq4.apps.googleusercontent.com',
+    iosBundleId: 'com.linkt.app',
   );
 
   static const FirebaseOptions windows = FirebaseOptions(
@@ -87,5 +89,4 @@ class DefaultFirebaseOptions {
     storageBucket: 'social-92503.firebasestorage.app',
     measurementId: 'G-X9EGTS89FJ',
   );
-
 }

@@ -503,12 +503,12 @@ class _HomeScreenState extends State<HomeScreen>
                   ),
                 ),
                 const SizedBox(width: 16),
-                Text('ChatApp',
+                Text('Linkt',
                     style: GoogleFonts.poppins(
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
                         color: ThemeColors.textPrimary(isDark),
-                        letterSpacing: -0.5)),
+                        letterSpacing: 1.5)),
               ],
             ),
       actions: _isSelectionMode

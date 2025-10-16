@@ -1,6 +1,6 @@
-# 🚀 Social App - Messagerie Social Complète
+# 🚀 Linkt - Connect Beyond Contacts
 
-> Une application de messagerie moderne et performante avec chat texte, vocal et de groupe.
+> Messagerie moderne et performante avec découverte intelligente de personnes par affinités. Développe ton réseau, pas juste tes contacts.
 
 [![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter)](https://flutter.dev)
 [![Firebase](https://img.shields.io/badge/Firebase-Enabled-FFCA28?logo=firebase)](https://firebase.google.com)
@@ -95,8 +95,8 @@ dependencies:
 1. **Clone le repo**
 
 ```bash
-git clone https://github.com/votre-username/social-app.git
-cd social-app
+git clone https://github.com/votre-username/linkt.git
+cd linkt
 ```
 
 2. **Installe les dépendances**

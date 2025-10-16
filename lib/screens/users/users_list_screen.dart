@@ -176,11 +176,12 @@ class _UsersListScreenState extends State<UsersListScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  widget.isVoiceChat ? 'VoiceChat' : 'ChatApp',
+                  'Linkt',
                   style: GoogleFonts.poppins(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
                     color: ThemeColors.textPrimary(isDark),
+                    letterSpacing: 1.2,
                   ),
                 ),
                 Text(
